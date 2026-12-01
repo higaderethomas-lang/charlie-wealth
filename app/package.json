@@ -1,0 +1,57 @@
+{
+  "name": "app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo:allocation": "DEMO=1 vitest run src/test/allocationDemo.test.ts",
+    "demo:decks": "DEMO=1 vitest run src/test/decksDemo.test.ts",
+    "apercu:messages": "APERCU=1 vitest run src/test/messagesApercu.test.ts",
+    "essai:sequence": "vitest run src/test/essaiSequence.test.ts --disable-console-intercept",
+    "bench:db": "npx -y tsx@4.19.2 scripts/bench-db.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.116.0",
+    "@electric-sql/pglite": "0.5.16",
+    "@napi-rs/canvas": "^1.0.2",
+    "lucide-react": "^1.17.0",
+    "mammoth": "^1.12.0",
+    "next": "^16.4.6",
+    "pdfjs-dist": "^6.1.200",
+    "pptxgenjs": "^4.0.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "recharts": "^3.8.1",
+    "undici": "^7.30.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.0.2",
+    "jsdom": "^29.1.1",
+    "jszip": "^3.10.1",
+    "postcss": "^8.5.25",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "postcss": "^8.5.25",
+    "sharp": "^0.35.3",
+    "pptxgenjs": {
+      "image-size": "^2.0.4"
+    },
+    "mammoth": {
+      "argparse": "^2.0.1"
+    }
+  }
+}

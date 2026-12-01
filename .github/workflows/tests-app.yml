@@ -1,0 +1,63 @@
+name: Tests · application
+
+# Filet automatique sur la branche déployée : types et tests de l'application
+# à chaque push sur `main` qui touche `app/`.
+#
+# Portée VOLONTAIREMENT limitée à `main` : les minutes Actions sont décomptées.
+# Sur `main` seule, le défaut est vu juste après le merge plutôt qu'avant — c'est
+# le compromis assumé.
+#
+# Filtre par chemin : un push qui ne touche pas `app/` ne fait rien tourner. Le
+# fichier de workflow est dans ses propres `paths`, donc se modifier lui-même le
+# fait tourner.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/tests-app.yml"
+  workflow_dispatch: {}
+
+# Groupe DÉDIÉ : ce job ne touche pas la base et n'attend derrière aucun autre
+# travail. `cancel-in-progress` est à `true` : sur une rafale de commits,
+# seul le dernier état compte, et les runs intermédiaires ne valent pas les
+# minutes qu'ils coûtent.
+concurrency:
+  group: tests-app-${{ github.ref }}
+  cancel-in-progress: true
+
+# Jeton GitHub en lecture seule par défaut : aucun
+# job ne pousse. Les jobs d'alerte gardent leur propre `issues: write`.
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Application (types + tests)
+    runs-on: ubuntu-latest
+    # Mesuré : 4,0 min de moyenne sur 171 runs. 15 min laisse la marge d'un jour
+    # lent sans offrir six heures à un job qui s'enlise.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer les dépendances
+        working-directory: app
+        run: npm ci
+
+      - name: Types (tsc --noEmit)
+        working-directory: app
+        run: npx tsc --noEmit
+
+      - name: Tests (vitest)
+        working-directory: app
+        run: npm test

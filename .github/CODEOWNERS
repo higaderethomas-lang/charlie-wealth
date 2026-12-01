@@ -1,0 +1,29 @@
+# Propriété du code : revue obligatoire sur les chemins sensibles.
+#
+# Les chemins listés sont ceux où une modification passée inaperçue donne un accès,
+# pas un bug.
+#
+# CODEOWNERS ne s'applique que si la protection de branche exige la revue des
+# propriétaires (Settings → Branches → Require review from Code Owners).
+
+# Par défaut : tout le dépôt.
+*                               @higaderethomas-lang
+
+# Chaîne d'intégration : un workflow a accès aux secrets du dépôt
+# (clés d'API d'IA).
+/.github/                       @higaderethomas-lang
+/.github/workflows/             @higaderethomas-lang
+
+# Garde-fou SSRF. Une ligne retirée ici n'échoue aucun test métier.
+/app/src/lib/ssrfGuard.ts       @higaderethomas-lang
+
+# Gardes structurelles : ce sont elles qui font échouer une route neuve laissée
+# sans protection, ou un sujet hors périmètre réintroduit.
+/app/src/test/ssrfGuard.test.ts                           @higaderethomas-lang
+/app/src/lib/simulateurs/horsCatalogue.ts                 @higaderethomas-lang
+/app/src/test/simulateursHorsPerimetre.regression-1.test.ts @higaderethomas-lang
+/CONTRIBUTING.md                                          @higaderethomas-lang
+/CLAUDE.md                                                @higaderethomas-lang
+
+# Schéma de la base locale.
+/app/db/                        @higaderethomas-lang

@@ -1,0 +1,433 @@
+@import "tailwindcss";
+
+@theme {
+  /* Convention couleur : nouveau design système Charlie (source de vérité de
+     marque : charlie-landing-page/DESIGN.md) — encre + blanc + UN SEUL accent
+     vert. Tout est en oklch pour raisonner clarté/chroma de façon cohérente. Ne
+     pas réintroduire de teinte chaude (hue ~40-80) sur les surfaces ni d'accent
+     terracotta/clay : c'est l'ancienne identité. Les surfaces restent
+     quasi-achromatiques (froides-neutres, chroma ≤ 0.004), seul l'accent porte
+     la couleur de marque (vert profond, hue ≈170). */
+
+  /* Surfaces — blanc / off-white froid quasi achromatique. Les hex canoniques de
+     la marque sont #fdfefe (page la plus claire) et #f7f8f9 (surface douce) ;
+     ici `paper` (cartes) prend le plus clair et `cream` (fond global) le doux,
+     pour préserver la hiérarchie existante cartes > fond. */
+  --color-cream:       oklch(0.979 0.002 248); /* fond global neutre (#f7f8f9) */
+  --color-paper:       oklch(0.996 0.001 197); /* cartes & panneaux (#fdfefe) */
+  --color-paper-2:     oklch(0.955 0.003 248); /* surface alternée / hover */
+  --color-paper-3:     oklch(0.925 0.004 248); /* surface enfoncée */
+
+  /* Texte */
+  --color-ink:         oklch(0.145 0 0); /* texte principal & boutons primaires (encre #0a0a0a) */
+  --color-ink-strong:  oklch(0.205 0 0); /* hover des boutons primaires (l'encre s'éclaircit, #171717) */
+  --color-ink-2:       oklch(0.371 0 0); /* texte secondaire (#404040) */
+  /* Gris de texte : la marque donne #6b7280 comme plancher du texte porteur de
+     sens, mais posé tel quel il échoue AA ici (4,23:1 sur paper-2, 3,87:1 sur
+     paper-3, même calcul que contrastTokens.test.ts). Règle : on corrige la VALEUR
+     du token, pas ses centaines d'usages. On garde donc la teinte froide de la
+     famille (hue 264) et on abaisse la clarté jusqu'à la conformité.
+     Mesures : muted 4,61:1 au pire (paper-3), muted-2 4,62:1 au pire (paper-2,
+     le fond de champ le plus sombre). Les deux gris restent très proches :
+     muted-2 est « le plus clair qui reste conforme ». Ne pas les réécarter ni
+     les éclaircir vers le #6b7280 nominal sans remesurer. */
+  --color-muted:       oklch(0.51  0.02  264); /* labels, texte tertiaire, icônes discrètes */
+  --color-muted-2:     oklch(0.53  0.018 264); /* placeholders */
+
+  /* Bordures */
+  --color-line:        oklch(0.87  0 0); /* séparateurs & contours de cartes (#d4d4d4) */
+  --color-line-soft:   oklch(0.922 0 0); /* hairlines très discrètes (#e5e5e5) */
+  /* Contour des CHAMPS DE SAISIE uniquement. WCAG 1.4.11 demande 3:1 aux
+     composants d'interface : le contour d'un champ dit où cliquer et où
+     s'arrête la zone de frappe, il porte de l'information. `line` n'y suffit
+     pas (1,65:1 sur paper). Ce token tient 3,05 à 3,50:1 selon la surface.
+     Les séparateurs et contours de cartes RESTENT sur `line` : ce sont des
+     décorations de regroupement, pas des composants, et les assombrir
+     alourdirait chaque écran du produit. */
+  --color-line-field:  oklch(0.62  0.005 248); /* contour des champs de saisie */
+
+  /* Accent vert profond (#15715a) — la SEULE couleur de marque, elle remplace
+     toute autre teinte de marque. Le vert signale une action, un
+     gain, une preuve — jamais une décoration : liens, signaux, états
+     sélectionnés, toggles, nav active. */
+  --color-accent:      oklch(0.491 0.09  171); /* vert profond #15715a */
+  --color-accent-soft: oklch(0.922 0.025 168); /* fill dense #d6ebe2 */
+  --color-accent-ink:  oklch(0.419 0.076 172); /* vert foncé #0f5a48 (texte sur accent-soft, cartes) */
+  --color-accent-tint: oklch(0.962 0.007 165); /* fond très pâle #eef4f1 */
+  --color-brown:       oklch(0.491 0.09  171); /* alias accent — états sélectionnés, toggles, nav active */
+  --color-brown-2:     oklch(0.419 0.076 172); /* hover accent */
+
+  /* Status.
+     `ok` appartient à la FAMILLE de l'accent :
+     le vert positif et le vert de marque sont la même teinte (#15715a), comme le
+     demande la charte du site. `warn` garde un ambre sobre, `danger` un rouge
+     sobre (réservé au réellement négatif) ; pas de néon.
+     Contraste AA (même calcul que contrastTokens.test.ts) :
+     ok 4,74:1 au pire (paper-3) et 5,03:1 sur ok-soft ; warn 4,77/4,92:1 ;
+     danger 4,85/4,75:1.
+     Les variantes `-soft` sont des FONDS, pas du texte : elles restent claires. */
+  --color-ok:          oklch(0.491 0.09  171);
+  --color-ok-soft:     oklch(0.94  0.025 168);
+  --color-warn:        oklch(0.51  0.13  65);
+  --color-warn-soft:   oklch(0.94  0.06  75);
+  --color-danger:      oklch(0.52  0.18  27); /* rouge brique — échecs, erreurs, pertes (≠ warn) */
+  --color-danger-soft: oklch(0.93  0.05  27);
+
+  /* Typographie — Inter partout (interface sérieuse/institutionnelle, injectée
+     par next/font sur <html>). Un seul rôle d'interface : font-sans. DM Mono
+     pour les chiffres/ISIN tabulaires. */
+  --font-sans:   "Inter", system-ui, sans-serif;
+  --font-mono:   "DM Mono", "Courier New", monospace;
+
+  /* Échelle typographique — noms sémantiques (pas de collision avec les
+     défauts Tailwind). Les petites tailles (caption→subhead) héritent du
+     line-height 1.45 du body, adapté au corps et aux cellules. Les tailles
+     titre/display embarquent leur propre interligne serré : un titre serif à
+     1.45 paraît creux, donc l'interligne est intrinsèque à la taille (plus
+     besoin d'ajouter leading-* à la main à chaque usage). */
+  --text-caption:     10px; /* badges, axes, méta minuscule */
+  --text-label:       11px; /* labels, eyebrows uppercase, captions */
+  --text-meta:        12px; /* cellules de tableau, texte secondaire */
+  --text-body:        13px; /* corps */
+  --text-body-lg:     14px; /* corps accentué, champs de saisie */
+  --text-subhead:     16px; /* sous-titres, valeurs KPI */
+  --text-title:       18px; /* titres de section */
+  --text-title--line-height:      1.3;
+  --text-title-lg:    22px; /* titres de page */
+  --text-title-lg--line-height:   1.2;
+  --text-title-lg--letter-spacing:  -0.01em;
+  --text-title-lg--font-weight:     500;
+  --text-display:     28px; /* grands titres */
+  --text-display--line-height:    1.15;
+  --text-display--letter-spacing:   -0.015em;
+  --text-display--font-weight:      500;
+  --text-display-md:  32px;
+  --text-display-md--line-height: 1.12;
+  --text-display-md--letter-spacing: -0.02em;
+  --text-display-md--font-weight:    500;
+  --text-display-lg:  40px;
+  --text-display-lg--line-height: 1.08;
+  --text-display-lg--letter-spacing: -0.021em;
+  --text-display-lg--font-weight:    500;
+  --text-display-xl:  58px; /* hero */
+  --text-display-xl--line-height: 1.05;
+  --text-display-xl--letter-spacing: -0.025em;
+  --text-display-xl--font-weight:    500;
+
+  /* Seuil « très étroit » (iPhone SE 1re génération et plus petit). En dessous,
+     la barre d'onglets mobile passe en icônes seules : à six onglets les
+     libellés se couperaient en plein mot, ce que la charte interdit. Sert
+     uniquement en variante négative (`max-xs:`) ; les breakpoints de travail
+     restent sm / md / lg. */
+  --breakpoint-xs: 360px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Masque la barre de défilement (rangées de chips scrollables horizontalement,
+   listes internes de cartes). L'affordance de scroll est portée par un dégradé
+   de bord (mask-image) côté composant, pas par la barre native. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Zone tactile portée à 32px (charte §6) SANS toucher à la mise en page.
+   Un lien de texte ou un petit contrôle fait souvent 17 à 27px de haut : lui
+   ajouter du padding le ferait grossir et décalerait tout ce qui l'entoure. Un
+   pseudo-élément centré étend la seule zone cliquable, le texte ne bouge pas.
+
+   À réserver aux contrôles et à la navigation : un élément par zone, avec de
+   l'air autour. Ne PAS poser sur les lignes d'une liste dense (tableau de
+   contrats, résultats de recherche) — la zone étendue mordrait sur la ligne
+   voisine et volerait ses clics. */
+@utility tap-32 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 32px;
+    transform: translateY(-50%);
+  }
+}
+
+/* Barre de défilement fine et discrète pour les zones scrollables verticales
+   qui veulent garder un indice visuel (listes de contrats des cartes assureur). */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 9999px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+}
+
+html { height: 100%; }
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  /* Chiffres à chasse fixe : les colonnes de perf/frais/VL s'alignent
+     verticalement (registre « document financier », pas prose). */
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100%;
+}
+
+/* Animations Chrome */
+@keyframes slideInRight {
+  from { transform: translateX(12px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes slideInLeft {
+  from { transform: translateX(-12px); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes pop {
+  from { transform: scale(0.92); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+@keyframes caretBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+.c-slide-in   { animation: slideInRight 200ms cubic-bezier(.2,.7,.2,1) both; }
+.c-slide-in-l { animation: slideInLeft  220ms cubic-bezier(.2,.7,.2,1) both; }
+.c-slide-up   { animation: slideUp      220ms ease-out both; }
+.c-pop        { animation: pop          180ms ease-out both; }
+
+/* Accessibilité — anneau de focus clavier cohérent (souris/tap n'affichent rien) */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Les champs texte gèrent leur focus via leur conteneur (focus-within) ou leur
+   propre bordure — pas d'anneau interne disgracieux. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+/* Compteurs natifs des champs numériques : retirés partout.
+
+   Les deux petites flèches que Chrome empile dans un `input[type=number]` sont
+   dessinées par le navigateur, pas par nous : elles ne suivent ni nos tokens, ni
+   nos rayons, ni notre échelle typographique. Dans une colonne de tableau elles
+   pèsent plus lourd que le chiffre qu'elles servent, et dans un formulaire elles
+   collent un glyphe système au bord d'un champ par ailleurs sobre.
+
+   Ce qu'on ne perd pas : les flèches HAUT et BAS du clavier continuent
+   d'incrémenter, `min`/`max`/`step` restent respectés, le pavé numérique mobile
+   s'ouvre toujours. On retire le dessin, pas le comportement.
+
+   Corrigé ici plutôt que champ par champ : le défaut est le rendu par défaut du
+   navigateur, pas ses usages. */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+/* Un conteneur qui porte tabindex="-1" n'est PAS atteignable au clavier : il
+   reçoit le focus par programme, à l'ouverture d'une fenêtre, pour que le
+   lecteur d'écran lise le dialogue avant ses actions. L'anneau y dessinerait donc
+   un cadre de 2px autour de TOUTE la carte, sans désigner la moindre cible
+   actionnable — un cadre décoratif, que le principe 2 interdit.
+
+   `outline-none` posé sur la carte ne suffit pas : la classe utilitaire et
+   `:focus-visible` pèsent le même poids de spécificité, et c'est la règle
+   globale qui l'emporte. La règle se pose donc ICI plutôt que sur chaque carte
+   des fenêtres (visite guidée, quota, retour, contact) : le défaut est la
+   règle, pas ses usages.
+
+   Ceci ne retire aucun anneau utile. Tout ce qui se focalise au clavier
+   (boutons, liens, champs, pastilles) a un tabindex >= 0 et garde le sien. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* Respect de prefers-reduced-motion : neutralise keyframes & transitions */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   Landing marketing deck (public, page de garde)
+   Diapos plein écran qui défilent une par une (scroll-snap).
+   Calqué sur Charlie Prospection, adapté aux tokens investissement.
+   ============================================================ */
+.ld-deck {
+  height: 100dvh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.ld-deck::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+.ld-slide {
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  padding: 104px 40px 72px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.ld-wrap { width: 100%; max-width: 1080px; margin: 0 auto; }
+
+.ld-two {
+  display: grid;
+  grid-template-columns: 0.86fr 1.14fr;
+  gap: 56px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .ld-two { grid-template-columns: 1fr; gap: 26px; }
+  .ld-slide { padding: 92px 22px 56px; justify-content: flex-start; padding-top: 96px; }
+  /* Une diapo empilée (texte puis montage) mesure 730 à 800 px : à hauteur fixe d'écran,
+     sur un téléphone de 667 à 740 px de haut, le bas du montage passait sous la diapo
+     suivante et sous la mention de confidentialité (QA du 24/11/2026). Elle grandit
+     donc avec son contenu ; l'aimantation reste, et laisse défiler l'intérieur d'une
+     diapo plus haute que l'écran. */
+  .ld-slide { height: auto; min-height: 100dvh; }
+  /* Les diapos de fonctionnalité partent du haut : empilées, texte puis
+     montage, elles remplissent l'écran. La couverture, elle, tient en 440px :
+     l'aligner en haut ouvrait 270px de vide sous la carte de dépôt, avec le
+     titre collé à l'en-tête. Elle reste donc centrée, comme sur desktop. */
+  .ld-slide.ld-dot-bg { justify-content: center; }
+}
+
+/* Montage (reproduction d'écran) */
+.ld-mockup {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-soft);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -28px oklch(0.22 0 0 / 0.24);
+  overflow: hidden;
+}
+@media (max-height: 660px) {
+  .ld-mockup { transform: scale(0.9); transform-origin: center; }
+}
+
+/* Points de progression (nav diapos) */
+.ld-dots {
+  position: fixed;
+  right: 18px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 4px; z-index: 40;
+}
+.ld-dot {
+  width: 24px; height: 24px; border-radius: 999px;
+  background: transparent; border: none; padding: 0; cursor: pointer;
+  display: grid; place-items: center;
+}
+.ld-dot::before {
+  content: ''; width: 8px; height: 8px; border-radius: 999px;
+  background: var(--color-line);
+  transition: transform 180ms, background 180ms;
+}
+.ld-dot[data-active="true"]::before { background: var(--color-accent); transform: scale(1.4); }
+@media (max-width: 760px) { .ld-dots { display: none; } }
+
+/* Indice de défilement.
+   72px et non 40 : le lien de confidentialité est fixé à 16px du bas et sa zone
+   cliquable fait 40px de haut (`py-3 -my-3`). À 40px, le chevron entrait DANS
+   cette zone — mesuré à -4px de recouvrement en 1440x900 : cliquer l'indice de
+   défilement ouvrait la politique de confidentialité. La règle `max-width` qui
+   corrigeait le cas étroit ne voyait pas ce cas-là, puisque le conflit dépend de
+   la HAUTEUR du viewport, pas de sa largeur. Une seule valeur, dégagée partout. */
+.ld-scrollhint {
+  position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--color-muted);
+}
+.ld-scrollhint svg { animation: ld-bob 1.8s ease-in-out infinite; }
+@keyframes ld-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+
+/* Destination du titre de couverture, remplacée mot à mot.
+   `block` + `nowrap` : la destination occupe SA ligne, entière. Laissée dans le
+   fil du texte, « le bon portefeuille » (le plus long) débordait de la largeur
+   sur mobile et se coupait en plein milieu ; et comme les destinations n'ont pas
+   la même longueur, le titre changeait de hauteur toutes les quatre secondes,
+   poussant la page sous lui à chaque rotation. */
+.ld-word {
+  display: block;
+  white-space: nowrap;
+  animation: ld-word-in 220ms ease-out both;
+}
+@keyframes ld-word-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+/* Action de la couverture : la seule chose à faire sur cet écran, donc pleine
+   largeur et 52px de haut. Les boutons de l'outil (Btn) sont dimensionnés pour
+   des écrans denses où plusieurs actions cohabitent ; ici il n'y en a qu'une. */
+.ld-cta {
+  min-height: 52px;
+  background: var(--color-accent);
+}
+.ld-cta:not(:disabled):hover { background: var(--color-accent-ink); }
+
+/* Fond pointillé discret (diapo de couverture) */
+.ld-dot-bg {
+  background-image: radial-gradient(oklch(0.22 0 0 / 0.14) 0.9px, transparent 0.9px);
+  background-size: 15px 15px;
+}
+
+/* Montages tableaux : grilles collapsables */
+.ld-reco-head, .ld-reco-row {
+  display: grid;
+  grid-template-columns: 1fr 84px 62px 50px 74px;
+  column-gap: 12px;
+  align-items: center;
+}
+.ld-part-head, .ld-part-row {
+  display: grid;
+  grid-template-columns: 1fr 72px 92px 74px;
+  column-gap: 14px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .ld-reco-head, .ld-reco-row { grid-template-columns: 1fr 62px 50px 74px; }
+  .ld-part-head, .ld-part-row { grid-template-columns: 1fr 92px 74px; }
+  .ld-hide-sm { display: none !important; }
+}
+/* Téléphone : le SRI cède sa place au nom du fonds, qui sinon tenait sur quatre
+   lignes dans 90 px (ou finissait en « Carmigna… » quand il était tronqué). */
+@media (max-width: 480px) {
+  .ld-reco-head, .ld-reco-row { grid-template-columns: 1fr 56px 74px; }
+  .ld-hide-xs { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-deck { scroll-behavior: auto; }
+  .ld-scrollhint svg { animation: none; }
+  .ld-dot::before { transition: none; }
+}
