@@ -1,0 +1,39 @@
+# Sauvegardes locales de tables et journaux (hors git)
+backups/
+logs/
+*.log
+
+# Secrets et config locale
+.env
+.env*
+!.env.example
+*.env
+config/secrets.yaml
+config/credentials.yaml
+
+# Node
+node_modules/
+.next/
+out/
+.vercel/
+
+# Système
+.DS_Store
+*.swp
+*.swo
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+.gstack/
+.claude/
+.vercel
+
+# Exports de prospection : contiennent des donnees personnelles (contacts SG).
+# Ne doivent jamais entrer dans le depot.
+/exports/
+
+# Base locale PGlite
+app/data/
