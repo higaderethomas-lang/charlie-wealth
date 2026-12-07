@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import type { PGlite } from "@electric-sql/pglite";
 import { createPg, applySchema } from "@/lib/db/engine";
-import { BASE_VIDE_RECHERCHE, BASE_VIDE_PORTEFEUILLE } from "@/lib/baseVide";
+import { BASE_VIDE_PORTEFEUILLE } from "@/lib/baseVide";
 
 const h = vi.hoisted(() => ({ pg: null as PGlite | null }));
 
@@ -77,9 +77,10 @@ describe("base sans fonds", () => {
   it("l'écran de résultats affiche le message de base vide", async () => {
     const { BaseVideEtat } = await import("@/components/screener/BaseVideEtat");
     const html = renderToStaticMarkup(<BaseVideEtat />);
-    expect(BASE_VIDE_RECHERCHE).toBe("Aucun fonds dans votre base. Importez vos données pour commencer.");
     expect(html).toContain("Aucun fonds dans votre base.");
-    expect(html).toContain("Importez vos données pour commencer.");
+    // Le message est suivi du lien vers l'écran de dépôt.
+    expect(html).toContain('href="/reglages"');
+    expect(html).toContain("Déposer vos fonds");
     // L'écran de résultats le montre quand l'API signale la base vide.
     const page = readFileSync(join(process.cwd(), "src/app/(app)/recherche/resultat/page.tsx"), "utf8");
     expect(page).toMatch(/emptyBase \? \(\s*<div[^>]*>\s*<BaseVideEtat/);

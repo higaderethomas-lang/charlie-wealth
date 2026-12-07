@@ -8,7 +8,7 @@ export {
   SlidersHorizontal, Check, ChevronRight, ChevronDown, ArrowLeft,
   ArrowRight, ArrowDown, ArrowUp, AlertTriangle,
   ArrowUpDown, TrendingUp, Shield, Loader2, Wallet, UserCircle, Calculator,
-  RotateCcw, Sigma, HelpCircle
+  RotateCcw, Sigma, HelpCircle, Settings
 } from "lucide-react";
 
 // Logo Charlie. `charlie-mark.png` est le même dessin réduit à 96 px (4 Ko) :

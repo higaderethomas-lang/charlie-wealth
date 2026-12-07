@@ -47,6 +47,9 @@ export const PARTENAIRES_META: Metadata = pageMetadata({
   path: "/partenaires",
 });
 
+/** Réglages du poste : rien à montrer à un moteur. */
+export const REGLAGES_META: Metadata = noindexMetadata("Réglages");
+
 /** Écrans de résultat : calculés dans le navigateur, sans contenu pour un moteur. */
 export const RESULTAT_META: Metadata = noindexMetadata("Résultat");
 

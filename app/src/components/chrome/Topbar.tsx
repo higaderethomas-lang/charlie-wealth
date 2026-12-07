@@ -21,6 +21,7 @@ function breadcrumb(pathname: string): { label: string; href: string }[] {
 const TAB_TITLES: { prefix: string; title: string }[] = [
   { prefix: "/recherche", title: "Recherche" },
   { prefix: "/portefeuille", title: "Portefeuille" },
+  { prefix: "/reglages", title: "Réglages" },
 ];
 
 function pageTitle(pathname: string): string {
