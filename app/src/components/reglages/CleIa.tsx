@@ -14,7 +14,7 @@ type EtatCle = { presente: boolean; masquee: string | null; source: "reglages" |
 // portefeuille (api/portfolio/brief). Les routes DICI et relevés n'ont pas
 // d'écran qui les appelle : on ne les annonce pas.
 const FACULTATIF =
-  "Facultatif. Sans clé, tout fonctionne sauf la lecture automatique des fichiers dans un autre format que Quantalys, la lecture des documents du client et la recherche en langage libre.";
+  "Facultatif. Sans clé, tout fonctionne sauf la lecture automatique des fichiers dans un autre format que Quantalys, la lecture des documents du client et les demandes en langage libre (recherche et portefeuille).";
 
 /** « Intelligence artificielle » : la clé Anthropic du poste, jamais affichée en entier. */
 export function CleIa() {
