@@ -11,6 +11,15 @@ describe("classerParRegles", () => {
       category_normalized: CATEGORIES.actionsUsa,
     });
   });
+  it("actions Amérique latine : émergentes, pas USA", () => {
+    expect(classerParRegles("Act. Amérique Latine")).toEqual({
+      asset_class_broad: "action",
+      region_normalized: "emerging",
+      category_normalized: CATEGORIES.actionsEmergents,
+    });
+    expect(classerParRegles("Actions LatAm").region_normalized).toBe("emerging");
+    expect(classerParRegles("Act. Amérique du Nord").region_normalized).toBe("usa");
+  });
   it("monétaire, obligations, diversifié, immobilier", () => {
     expect(classerParRegles("Monétaire Euro").asset_class_broad).toBe("monetaire");
     expect(classerParRegles("Oblig. Euro Gouv.").asset_class_broad).toBe("obligation");
