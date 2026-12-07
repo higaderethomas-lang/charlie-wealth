@@ -71,6 +71,8 @@ function normaliser(s: string): string {
 // Ordre = priorité : la première règle qui correspond gagne.
 const REGLES_REGION: Array<[RegExp, string]> = [
   [/\b(zone euro|euroland|eurozone|euro zone)\b|\bact\.? euro\b|\bactions? euro\b/, REGIONS.zoneEuro],
+  // Avant la règle USA : « Amérique » seule y désigne les États-Unis.
+  [/\bamerique latine\b|\blatam\b/, REGIONS.emergents],
   [/\b(etats unis|usa|us|amerique du nord|amerique nord|amerique)\b/, REGIONS.usa],
   [/\bjapon\b/, REGIONS.japon],
   [/\bchine\b/, REGIONS.chine],
