@@ -122,7 +122,12 @@ describe("écran Réglages", () => {
     render(<ReglagesPage />);
     deposer();
     await screen.findByText("Unité douteuse");
+    const ligneFrais = () => screen.getByText("Frais courants").closest("tr") as HTMLElement;
+    const cellules = () => within(ligneFrais()).getAllByRole("cell").slice(2, 4).map((c) => c.textContent);
+    expect(cellules()).not.toEqual(["-", "-"]);
     fireEvent.click(screen.getByRole("button", { name: "Lire en fraction" }));
+    // Les exemples lus par le serveur ne valent plus pour l'autre unité.
+    expect(cellules()).toEqual(["-", "-"]);
     fireEvent.click(screen.getByRole("button", { name: "Valider" }));
     await screen.findByText("4 fonds ajoutés, 0 mis à jour.");
     const corps = appels.find((a) => a.url === "/api/reglages/depot/valider")?.body as {

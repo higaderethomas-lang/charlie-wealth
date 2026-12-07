@@ -63,7 +63,8 @@ function valeurExemple(ligne: LigneCorrespondance, v: FondsConverti[keyof FondsC
  * Aperçu d'un dépôt avant écriture : un champ reconnu par ligne, sa colonne, les
  * valeurs converties des deux premiers fonds. Les corrections (colonne, retrait,
  * unité) ne changent que la correspondance envoyée à la validation ; les valeurs
- * d'exemple restent celles lues par le serveur.
+ * d'exemple restent celles lues par le serveur, et s'effacent (« - ») sur une ligne
+ * dont la colonne ou l'unité a changé.
  */
 export function ApercuDepot({
   depot,
@@ -77,7 +78,7 @@ export function ApercuDepot({
   const [lignes, setLignes] = useState<LigneCorrespondance[]>(depot.correspondance.lignes);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const colonnesLues = new Map(depot.correspondance.lignes.map((l) => [l.champ, l.colonne]));
+  const lignesLues = new Map(depot.correspondance.lignes.map((l) => [l.champ, l]));
   const alertes = new Map(depot.alertes.map((a) => [a.champ, a]));
 
   const modifier = (champ: string, patch: Partial<LigneCorrespondance>) =>
@@ -132,7 +133,9 @@ export function ApercuDepot({
             {lignes.map((l) => {
               const def = definitionChamp(l.champ);
               const alerte = alertes.get(l.champ);
-              const inchangee = colonnesLues.get(l.champ) === l.colonne;
+              // Colonne ou unité changée : les exemples lus par le serveur ne valent plus.
+              const lue = lignesLues.get(l.champ);
+              const inchangee = lue?.colonne === l.colonne && lue?.source === l.source;
               const obligatoire = l.champ === "isin" || l.champ === "name";
               return (
                 <tr key={l.champ} className="border-b border-line-soft align-middle">
