@@ -99,8 +99,9 @@ export async function GET(
     // ou minuscule, perf/vol/sharpe/drawdown/alpha y sont déjà NULL. Exception
     // (migration 20260623140000) : pour un fonds SANS série locale (LU/IE), les
     // 3 perfs viennent d'une source externe directe (AMF GECO / catalogue /
-    // Morningstar) et restent affichées si fraîches et saines — seuls vol/sharpe/
-    // drawdown/alpha restent masqués. La fiche reprend ces valeurs gardées plutôt
+    // Morningstar) et restent affichées si fraîches et saines ; vol/sharpe/drawdown
+    // aussi, hors valeur aberrante (migration 002_metriques_risque_depot) ; alpha
+    // reste masqué. La fiche reprend ces valeurs gardées plutôt
     // que les valeurs brutes de la table (qui peuvent être un fossile sur 2 points).
     db
       .from("investissement_funds_cgp")
