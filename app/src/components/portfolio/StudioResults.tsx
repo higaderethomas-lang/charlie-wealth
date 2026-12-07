@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Btn } from "@/components/ui/Btn";
+import { LienDeposerFonds } from "@/components/screener/BaseVideEtat";
+import { BASE_VIDE_PORTEFEUILLE } from "@/lib/baseVide";
 import { ArrowLeft } from "@/components/ui/icons";
 import { PageShell } from "@/components/ui/Page";
 import { AllocationReport } from "@/components/portfolio/AllocationReport";
@@ -312,6 +314,7 @@ export function StudioResults() {
       {errorMsg && (
         <Card className="px-4 py-2.5 border-danger/30 bg-danger-soft/40">
           <span className="text-meta text-danger">{errorMsg}</span>
+          {errorMsg === BASE_VIDE_PORTEFEUILLE && <LienDeposerFonds className="ml-3" />}
         </Card>
       )}
 

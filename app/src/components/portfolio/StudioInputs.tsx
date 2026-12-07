@@ -13,6 +13,8 @@ import { ClientProfileForm } from "@/components/profile/ClientProfileForm";
 import { PortfolioSpecForm } from "@/components/portfolio/PortfolioSpecForm";
 import { useUniverseOptions } from "@/components/portfolio/UniversePicker";
 import { usePortfolioStudio } from "@/components/portfolio/PortfolioStudioContext";
+import { LienDeposerFonds } from "@/components/screener/BaseVideEtat";
+import { BASE_VIDE_PORTEFEUILLE } from "@/lib/baseVide";
 import { capitalize, decodeHtml } from "@/lib/format";
 import {
   contractShortLabel,
@@ -353,6 +355,7 @@ export function StudioInputs() {
             {/* Même raison que la région vivante de la zone de demande : ce
                 message n'existe qu'après un clic, il doit s'annoncer. */}
             <span role="alert" className="text-meta text-danger">ⓘ {errorMsg}</span>
+            {errorMsg === BASE_VIDE_PORTEFEUILLE && <LienDeposerFonds className="ml-3" />}
           </Card>
         )}
     </Workbench>

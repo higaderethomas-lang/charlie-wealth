@@ -240,6 +240,24 @@ const GUIDES: { prefixes: string[]; guide: PageGuide }[] = [
     },
   },
   {
+    prefixes: ["/reglages"],
+    guide: {
+      title: "Réglages",
+      intro: "Ce qui fait tourner Charlie sur votre poste : vos fonds, la clé IA et l'état de votre base.",
+      sections: [
+        {
+          heading: "Comment l'utiliser",
+          items: [
+            "Déposez l'export CSV ou Excel de vos fonds. Un export Quantalys est lu directement, un autre format est lu par l'IA.",
+            "Vérifiez l'aperçu : chaque champ reconnu, sa colonne et deux exemples. Corrigez une colonne ou retirez-la, puis validez.",
+            "Un fonds déjà dans votre base est mis à jour, jamais effacé : une case vide garde la valeur existante.",
+            "Redéposez un export récent quand la base le signale.",
+          ],
+        },
+      ],
+    },
+  },
+  {
     prefixes: ["/fonds/"],
     guide: {
       title: "Fiche fonds",

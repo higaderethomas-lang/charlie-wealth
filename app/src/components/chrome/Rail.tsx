@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Logo, Search, TrendingUp } from "@/components/ui/icons";
+import { Logo, Search, Settings, TrendingUp } from "@/components/ui/icons";
 import { useBrand } from "@/components/BrandProvider";
 import { EVT_RESET_TRAVAIL } from "@/lib/dossier";
 import { lireDerniersEcrans, noterEcran, type DerniersEcrans } from "@/lib/dernierEcran";
@@ -14,6 +14,10 @@ const NAV = [
   { href: "/recherche",    icon: Search,     label: "Recherche" },
   { href: "/portefeuille", icon: TrendingUp, label: "Portefeuille" },
 ];
+
+// Réglages (dépôt des fonds, clé IA, état de la base) : un réglage, pas une étape
+// du travail. En pied de rail, hors de la visite guidée.
+const REGLAGES = { href: "/reglages", icon: Settings, label: "Réglages" };
 
 function RailItem({
   href,
@@ -176,11 +180,12 @@ export function Rail() {
           ))}
         </nav>
 
+        <RailItem {...REGLAGES} active={isActive(REGLAGES.href)} />
       </aside>
 
       {/* Barre d'onglets — mobile uniquement (<md). Fixe en bas, accessible au
-          pouce. Cabinet y devient un onglet comme les autres, en dernier (au
-          lieu du pied de rail) : six onglets. */}
+          pouce. Réglages y devient un onglet comme les autres, en dernier (au
+          lieu du pied de rail). */}
       <nav
         aria-label="Navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-14 flex items-stretch border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"
@@ -188,6 +193,7 @@ export function Rail() {
         {NAV.map((item) => (
           <BottomItem key={item.href} {...item} href={lien(item.href)} active={isActive(item.href)} />
         ))}
+        <BottomItem {...REGLAGES} active={isActive(REGLAGES.href)} />
       </nav>
     </>
   );
