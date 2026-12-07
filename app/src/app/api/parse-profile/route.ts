@@ -116,7 +116,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   // Clé absente = service réellement indisponible. Tranché AVANT le quota : un
   // appel qui ne peut pas aboutir n'a pas à consommer le budget IA du jour.
-  if (!hasAnthropicKey()) {
+  if (!(await hasAnthropicKey())) {
     return NextResponse.json(
       { error: "Service d'analyse indisponible", code: "ai_unavailable" },
       { status: 503 },
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // pour refléter la dépense sans casser le budget.
 
   try {
-    const response = await getClient().messages.create({
+    const response = await (await getClient()).messages.create({
       model: EXTRACTION_MODEL,
       max_tokens: isHeavyPayload ? 2000 : 1200,
       system: SYSTEM,

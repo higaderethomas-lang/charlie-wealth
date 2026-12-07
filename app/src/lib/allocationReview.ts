@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { clientIa } from "./cleIa";
 import type { AllocationResult, AssetClass } from "./optimizer";
 
 // ─── Vérification IA d'une allocation ───────────────────────────────────────
@@ -11,15 +12,15 @@ import type { AllocationResult, AssetClass } from "./optimizer";
 // L'IA ne choisit jamais de fonds ni de poids elle-même : garde-fou contre les
 // hallucinations, et le résultat corrigé reste optimal au sens du moteur.
 //
-// Fournisseur : Anthropic, via le SDK officiel. Clé attendue dans
-// ANTHROPIC_API_KEY (la seule clé IA posée en production).
+// Fournisseur : Anthropic, via le SDK officiel. Clé lue par ./cleIa
+// (base, puis ANTHROPIC_API_KEY).
 
 // Client créé à l'appel, pas au chargement du module : ce fichier est aussi
 // importé pour ses fonctions pures (coût, validation de la sortie), y compris
 // par des tests hors environnement serveur.
-let client: Anthropic | null = null;
-function anthropic(): Anthropic {
-  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+async function anthropic(): Promise<Anthropic> {
+  const client = await clientIa();
+  if (!client) throw new Error("Clé IA absente");
   return client;
 }
 
@@ -287,7 +288,7 @@ export async function reviewAllocation(
   // Sans raisonnement : la grille est explicite, le modèle l'applique et rend
   // du JSON. 4k de sortie suffisent largement. (Haiku n'expose pas `effort` —
   // le paramètre serait rejeté.)
-  const response = await anthropic().messages.create({
+  const response = await (await anthropic()).messages.create({
     model: REVIEW_MODEL,
     max_tokens: 4000,
     system: SYSTEM,

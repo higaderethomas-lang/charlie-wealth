@@ -98,7 +98,7 @@ function tablesDe(source: string): { resolues: string[]; irresolues: string[] } 
 }
 
 /** Vues et tables hors de notre espace de noms, listées une par une et en connaissance de cause. */
-const HORS_PREFIXE = new Set<string>([]);
+const HORS_PREFIXE = new Set<string>(["parametres"]); // réglages locaux du CGP (migration 001)
 
 describe("noms des tables de la base locale", () => {
   const fichiers = fichiersSource(SRC).map((f) => {
@@ -135,7 +135,12 @@ describe("noms des tables de la base locale", () => {
   });
 
   it("chaque table lue existe dans db/schema.sql", () => {
-    const schema = readFileSync(join(process.cwd(), "db", "schema.sql"), "utf8");
+    const migrations = readdirSync(join(process.cwd(), "db", "migrations"))
+      .filter((n) => n.endsWith(".sql"))
+      .map((n) => readFileSync(join(process.cwd(), "db", "migrations", n), "utf8"))
+      .join("\n")
+      .replace(/CREATE TABLE IF NOT EXISTS ([a-z_0-9]+) /g, 'CREATE TABLE IF NOT EXISTS "public"."$1" ');
+    const schema = readFileSync(join(process.cwd(), "db", "schema.sql"), "utf8") + "\n" + migrations;
     const connues = new Set(
       [...schema.matchAll(/CREATE (?:TABLE IF NOT EXISTS|OR REPLACE VIEW|MATERIALIZED VIEW(?: IF NOT EXISTS)?|VIEW) "public"\."([a-z_0-9]+)"/g)].map((m) => m[1]),
     );
