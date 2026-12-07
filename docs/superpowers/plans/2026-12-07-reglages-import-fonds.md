@@ -114,7 +114,7 @@
     - `sfdr_article`, `labels`, `aum_eur`, `min_subscription_eur`, `benchmark_index`.
     The French `libelle` is used by the preview.
   - `type ChampCible = (typeof CHAMPS_CIBLES)[number]["champ"]`.
-  - `type LigneCorrespondance = { champ: ChampCible; colonne: string; source: "fraction" | "pourcent" | "texte" | "entier" | "booleen" | "sfdr" | "date" | "labels"; forme?: "cumulee" | "annualisee" }`.
+  - `type LigneCorrespondance = { champ: ChampCible; colonne: string; source: "fraction" | "pourcent" | "nombre" | "texte" | "entier" | "booleen" | "sfdr" | "date" | "labels"; forme?: "cumulee" | "annualisee" }`.
   - `type Correspondance = { origine: "quantalys" | "ia"; lignes: LigneCorrespondance[]; dateDonnees?: { colonne: string } }`.
   - `validerCorrespondance(c: unknown, entetes: string[]): Correspondance`. It throws if the shape is wrong, if a column is absent from `entetes`, if a field is unknown or duplicated, if `isin` or `name` is missing, or if a `source` does not fit the target type.
 - Produces (`conversion.ts`):
