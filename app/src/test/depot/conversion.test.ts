@@ -95,6 +95,27 @@ describe("conversion des unités", () => {
   });
 });
 
+describe("bornes et cellules avec %", () => {
+  it("performance déclarée fraction mais en %: hors bornes, champ absent", () => {
+    const r = un({ champ: "performance_5y", colonne: "X", source: "fraction" }, "150");
+    expect(r.fonds[0]).not.toHaveProperty("performance_5y");
+    expect(r.ecarts).toEqual([{ ligne: 1, motif: "valeur_hors_bornes", champ: "performance_5y" }]);
+    expect(champ({ champ: "volatility_1y", source: "fraction" }, "20")?.volatility_1y).toBeUndefined();
+    expect(champ({ champ: "max_drawdown_3y", source: "fraction" }, "-20")?.max_drawdown_3y).toBeUndefined();
+    expect(champ({ champ: "performance_1y", source: "fraction" }, "9,99")?.performance_1y).toBe(999);
+  });
+  it("Sharpe au-delà de 100 et étoiles hors 0 à 5", () => {
+    expect(un({ champ: "sharpe_1y", colonne: "X", source: "nombre" }, "101").ecarts).toHaveLength(1);
+    expect(champ({ champ: "sharpe_1y", source: "nombre" }, "100")?.sharpe_1y).toBe(100);
+    expect(un({ champ: "morningstar_rating", colonne: "X", source: "entier" }, "6").ecarts[0]?.champ).toBe("morningstar_rating");
+    expect(champ({ champ: "morningstar_rating", source: "entier" }, "5")?.morningstar_rating).toBe(5);
+  });
+  it("une cellule avec % est lue en pourcent quelle que soit la source déclarée", () => {
+    expect(champ({ champ: "performance_1y", source: "fraction" }, "12,5 %")?.performance_1y).toBe(12.5);
+    expect(champ({ champ: "ongoing_charges", source: "fraction" }, "1,5 %")?.ongoing_charges).toBe(0.015);
+  });
+});
+
 describe("valeurs absentes", () => {
   it.each(["N/A", "-", "", "n.d.", "  ", "n/a", "ND", "#N/A"])("%j est absent, pas null", (cellule) => {
     const f = champ({ champ: "performance_1y", source: "pourcent" }, cellule);
@@ -296,6 +317,20 @@ describe("gardes-fous d'unité", () => {
     const r = fichier("volatility_3y", "fraction", vingt(12));
     // 12 * 100 = 1200 hors de 1 à 60
     expect(r.alertes[0]).toMatchObject({ champ: "volatility_3y", proposition: "pourcent" });
+  });
+
+  it("garde sur performance_1y et volatility_1y", () => {
+    const p = fichier("performance_1y", "fraction", vingt(12));
+    expect(p.alertes[0]).toMatchObject({ champ: "performance_1y", proposition: "pourcent" });
+    const v = fichier("volatility_1y", "pourcent", vingt(0.12));
+    expect(v.alertes[0]).toMatchObject({ champ: "volatility_1y", proposition: "fraction" });
+  });
+
+  it("alerte sans proposition quand l'autre unité ne convient pas non plus", () => {
+    const r = fichier("volatility_3y", "pourcent", vingt(90));
+    expect(r.alertes).toHaveLength(1);
+    expect(r.alertes[0]!.champ).toBe("volatility_3y");
+    expect(r.alertes[0]).not.toHaveProperty("proposition");
   });
 
   it("pas d'alerte quand la médiane est plausible ou avec moins de 5 valeurs", () => {
