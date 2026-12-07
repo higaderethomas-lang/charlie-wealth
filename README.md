@@ -25,17 +25,34 @@ Fonctionnalités :
 
 ## Installation
 
-Prérequis : Node.js 20 ou plus récent.
+Prérequis : Node.js 22 (celui des tests du dépôt, 20 minimum) et git.
 
 ```bash
 git clone https://github.com/higaderethomas-lang/charlie-wealth.git
 cd charlie-wealth/app
 npm ci
-npm run dev        # puis ouvrir http://127.0.0.1:3000
+npm run dev
 ```
 
-Pour activer les fonctions d'IA, copier `.env.example` dans `app/.env.local` et
-renseigner la clé. Sans clé, tout le reste fonctionne.
+Ouvrir ensuite <http://127.0.0.1:3000/reglages> : c'est là que se fait toute la
+configuration, sans toucher à un fichier.
+
+1. **Déposer l'export des fonds.** Dans Quantalys, recherchez les fonds à reprendre
+   (par exemple les supports d'un contrat), sélectionnez-les tous, puis exportez au
+   format CSV Complet. Déposez le fichier dans la zone « Mes fonds », vérifiez
+   l'aperçu et validez. Un export Quantalys est reconnu directement ; un fichier d'un
+   autre format est lu par l'IA si une clé est renseignée.
+2. **Renseigner une clé Anthropic (facultatif).** Elle se saisit dans la zone
+   « Intelligence artificielle » de Réglages. Sans clé, tout fonctionne sauf la
+   lecture automatique des fichiers dans un autre format que Quantalys, la lecture
+   des documents du client et les demandes en langage libre (recherche et
+   portefeuille).
+3. **Actualiser les fonds.** Au-delà de 45 jours, les données sont à renouveler : le
+   plus simple est de redéposer un export récent, qui met à jour les fonds déjà
+   présents et ajoute les nouveaux.
+
+Le fichier `app/.env.local` reste possible mais facultatif : copier `.env.example`
+et y renseigner la clé fait la même chose que l'écran Réglages.
 
 Vérification :
 
@@ -47,14 +64,18 @@ npx tsc --noEmit && npm test
 
 La base est un Postgres embarqué (PGlite) : rien à installer. Elle se crée au premier
 lancement (une quinzaine de secondes) dans `app/data/pgdata`, ou dans le dossier
-indiqué par `DATA_DIR`.
+indiqué par `DATA_DIR`. Tout reste sur l'ordinateur : les fonds déposés, la clé et
+les réglages ne sont envoyés nulle part (seule la lecture par l'IA, si une clé est
+renseignée, transmet le contenu du fichier concerné à Anthropic).
 
 - **Livrées avec le dépôt** : les données de référence compilées par Charlie
   (conditions des contrats d'assurance-vie, taux des fonds euros, indices,
   référencement des fonds par contrat, sociétés de gestion).
-- **À importer** : les fonds eux-mêmes. Tant que la base n'en contient aucun, les
-  écrans le disent.
-- **Repartir de zéro** : arrêter l'application, supprimer `app/data/`, relancer.
+- **À importer** : les fonds eux-mêmes, par l'onglet Réglages. Tant que la base n'en
+  contient aucun, les écrans le disent.
+- **Repartir de zéro** : le bouton « Réinitialiser » de Réglages vide les fonds
+  importés et garde les données de référence et les réglages (dont la clé). Pour
+  tout effacer, arrêter l'application, supprimer `app/data/`, relancer.
 
 Les conventions des champs (unités, formats, sens) sont dans
 `docs/data-standards-v3.md`. Le schéma vit dans `app/db/schema.sql` ; toute évolution
