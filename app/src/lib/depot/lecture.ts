@@ -49,7 +49,12 @@ function decoderTexte(octets: Uint8Array): string {
   }
   if (impairs > 0 && nulsImpairs / impairs > 0.3) return decoder("utf-16le").decode(octets);
   if (pairs > 0 && nulsPairs / pairs > 0.3) return decoder("utf-16be").decode(octets);
-  return decoder("utf-8").decode(octets);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(octets);
+  } catch {
+    // Excel Windows « CSV séparateur point-virgule » : Windows-1252.
+    return decoder("windows-1252").decode(octets);
+  }
 }
 
 // Texte avec trop de caractères de contrôle ou de remplacement : ce n'est pas du texte.

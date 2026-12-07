@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import * as XLSX from "xlsx";
-import { lireFichier, ErreurDepot } from "@/lib/depot/lecture";
+import { lireFichier, ErreurDepot, type CodeErreurDepot as CodeErreur } from "@/lib/depot/lecture";
 
 const utf16le = (s: string) => new Uint8Array(Buffer.from(s, "utf16le"));
 const utf8 = (s: string) => new Uint8Array(Buffer.from(s, "utf8"));
@@ -93,13 +93,38 @@ describe("lireFichier", () => {
     expect(code(() => lireFichier(b, "a.csv"))).toBe("format_illisible");
   });
 
+  it("lit un CSV Windows-1252 (Excel Windows) sans corrompre les accents", () => {
+    const b = new Uint8Array(Buffer.from("Nom;Catégorie;Société\nFonds A;Actions;Amundi", "latin1"));
+    const t = lireFichier(b, "a.csv");
+    expect(t.entetes).toEqual(["Nom", "Catégorie", "Société"]);
+    expect(t.lignes).toEqual([["Fonds A", "Actions", "Amundi"]]);
+  });
+
+  it("garde les en-têtes dupliqués ou vides tels quels (rognés)", () => {
+    const t = lireFichier(utf8(" Nom ;Perf; Perf ;\nA;1;2;3\n"), "a.csv");
+    expect(t.entetes).toEqual(["Nom", "Perf", "Perf", ""]);
+    expect(t.lignes).toEqual([["A", "1", "2", "3"]]);
+  });
+
   it("messages français sans cadratin ni point d'exclamation", () => {
-    for (const c of [new Uint8Array(30 * 1024 * 1024 + 1), utf8("A;B\n"), new Uint8Array([0, 1, 2, 3])]) {
-      try {
-        lireFichier(c, "a.csv");
-      } catch (e) {
-        expect((e as Error).message).not.toMatch(/[—!]/);
-      }
+    const cas: [Uint8Array, CodeErreur][] = [
+      [new Uint8Array(30 * 1024 * 1024 + 1), "trop_volumineux"],
+      [utf8("A;B\n"), "vide"],
+      [new Uint8Array([0, 1, 2, 3]), "format_illisible"],
+    ];
+    for (const [octets, attendu] of cas) {
+      let err: unknown;
+      expect(() => {
+        try {
+          lireFichier(octets, "a.csv");
+        } catch (e) {
+          err = e;
+          throw e;
+        }
+      }).toThrow(ErreurDepot);
+      expect((err as ErreurDepot).code).toBe(attendu);
+      expect((err as Error).message).toMatch(/\. ?|\)\.$/);
+      expect((err as Error).message).not.toMatch(/[—!]/);
     }
   });
 });
