@@ -57,6 +57,17 @@ describe("ecrireFonds", () => {
     expect(fs.performance_1y).toBeDefined();
   });
 
+  it("met à jour un fonds existant écrit sans nom, y compris deux fois dans le même lot", async () => {
+    await ecrireFonds(pg, [{ isin: isin(1), name: "A", ter: 0.01 }], META);
+    const r = await ecrireFonds(pg, [{ isin: isin(1), performance_1y: 7 }, { isin: isin(1), sharpe_1y: 1.2 }], META);
+    expect(r).toEqual({ ajoutes: 0, misAJour: 2 });
+    const f = await un(isin(1));
+    expect(f.name).toBe("A");
+    expect(Number(f.ter)).toBe(0.01);
+    expect(Number(f.performance_1y)).toBe(7);
+    expect(Number(f.sharpe_1y)).toBe(1.2);
+  });
+
   it("stocke les labels en jsonb et les champs dérivés", async () => {
     await ecrireFonds(pg, [{ isin: isin(1), name: "A", labels: ["ISR", "Relance"], region_normalized: "europe" }], META);
     const f = await un(isin(1));
