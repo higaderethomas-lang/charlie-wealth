@@ -58,6 +58,7 @@ export async function ecrireFonds(
       else ajoutes++;
       vus.add(f.isin);
 
+      // Une clé absente reste intacte ; un null explicite est écrit.
       const champs = Object.keys(f).filter((k) => (f as Record<string, unknown>)[k] !== undefined);
       const valeurs = champs.map((k) => {
         const v = (f as Record<string, unknown>)[k];
@@ -67,19 +68,32 @@ export async function ecrireFonds(
       const sources: Record<string, { source: string; date: string | null }> = {};
       for (const k of ecrits) sources[k] = { source: meta.source, date: meta.dateDonnees };
 
+      if (present) {
+        // Fonds déjà en base (ou déjà vu dans le lot) : UPDATE sur les seules colonnes présentes,
+        // sans passer par un INSERT qui exigerait `name` (NOT NULL).
+        const p: unknown[] = [];
+        const sets = ecrits.map((k) => {
+          p.push(valeurs[champs.indexOf(k)]);
+          return `"${k}" = $${p.length}`;
+        });
+        p.push(meta.source, JSON.stringify(sources), le, f.isin);
+        const n = p.length;
+        await tx.query(
+          `UPDATE investissement_funds SET ${sets.map((x) => `${x}, `).join("")}
+             "data_source" = $${n - 3},
+             "field_sources" = COALESCE("field_sources", '{}'::jsonb) || $${n - 2}::jsonb,
+             "updated_at" = $${n - 1}
+           WHERE isin = $${n}`,
+          p,
+        );
+        continue;
+      }
+
       const colonnes = [...champs, "data_source", "field_sources", "updated_at"];
       const params = [...valeurs, meta.source, JSON.stringify(sources), le];
-      const marques = colonnes.map((_, i) => `$${i + 1}`);
-      const maj = [
-        ...ecrits.map((k) => `"${k}" = EXCLUDED."${k}"`),
-        `"data_source" = EXCLUDED."data_source"`,
-        `"field_sources" = COALESCE(investissement_funds."field_sources", '{}'::jsonb) || EXCLUDED."field_sources"`,
-        `"updated_at" = EXCLUDED."updated_at"`,
-      ];
       await tx.query(
         `INSERT INTO investissement_funds (${colonnes.map((c) => `"${c}"`).join(", ")})
-         VALUES (${marques.join(", ")})
-         ON CONFLICT (isin) DO UPDATE SET ${maj.join(", ")}`,
+         VALUES (${colonnes.map((_, i) => `$${i + 1}`).join(", ")})`,
         params,
       );
     }
