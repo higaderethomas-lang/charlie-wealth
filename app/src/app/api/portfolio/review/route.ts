@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cleIa } from "@/lib/cleIa";
 import { reviewAllocation, type ReviewClientContext } from "@/lib/allocationReview";
 import type { AllocationResult, AssetClass } from "@/lib/optimizer";
 
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // celui-ci ne fait que cacher le bouton, il ne protège pas la route. Tant que
   // la revue n'est pas validée, personne ne doit pouvoir la déclencher en
   // appelant l'API directement — c'est de l'appel modèle facturé.
-  if (process.env.AI_REVIEW_ENABLED !== "1" || !process.env.ANTHROPIC_API_KEY) {
+  if (process.env.AI_REVIEW_ENABLED !== "1" || !(await cleIa())) {
     return NextResponse.json(
       { error: "Vérification IA indisponible." },
       { status: 503 },

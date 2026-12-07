@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { cleIa, clientIa } from "@/lib/cleIa";
 import type { ParsedFilters } from "@/lib/types";
 import { documentationTri } from "./fundCriteria";
 import { SORTABLE_COLUMNS, ENUMS, LABELS } from "@/lib/screenerParams";
@@ -6,10 +7,10 @@ import { SORTABLE_COLUMNS, ENUMS, LABELS } from "@/lib/screenerParams";
 // Initialisation paresseuse : le client n'est construit qu'au premier appel LLM.
 // Évite de dépendre de la clé API au chargement du module — les utilitaires purs
 // (ex: sanitizeParsedFilters) restent importables (et testables) sans clé.
-let _client: Anthropic | null = null;
-export function getClient(): Anthropic {
-  if (!_client) _client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  return _client;
+export async function getClient(): Promise<Anthropic> {
+  const client = await clientIa();
+  if (!client) throw new Error("Clé IA absente");
+  return client;
 }
 
 // Modèle pour les tâches d'extraction structurée (phrase / PDF → JSON).
@@ -33,8 +34,8 @@ export const EXTRACTION_MODEL = "claude-haiku-4-5";
  * existait sans jamais pouvoir se déclencher. On tranche en amont, sur la cause
  * réelle, plutôt qu'en devinant le message de l'exception.
  */
-export function hasAnthropicKey(): boolean {
-  return (process.env.ANTHROPIC_API_KEY ?? "").trim().length > 0;
+export async function hasAnthropicKey(): Promise<boolean> {
+  return (await cleIa()) !== null;
 }
 
 // ─── Validation / nettoyage de la sortie LLM ────────────────────────────────
@@ -440,7 +441,7 @@ Exemples :
 Retourne UNIQUEMENT l'objet JSON. Pas d'explication.`;
 
   try {
-    const response = await getClient().messages.create({
+    const response = await (await getClient()).messages.create({
       model: EXTRACTION_MODEL,
       max_tokens: 512,
       // Le system prompt (~4900 tokens) est identique à chaque recherche NL ; seule

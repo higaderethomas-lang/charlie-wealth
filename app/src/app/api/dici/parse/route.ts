@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/lib/db";
+import { clientIa } from "@/lib/cleIa";
 import { EXTRACTION_MODEL } from "@/lib/claude";
 import { pdfToLines } from "@/lib/pdfText";
 import { extractDiciFields, diciFeesComplete } from "@/lib/diciParse";
 
 export const runtime = "nodejs";
-
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const SYSTEM = `Tu es un expert en analyse de documents financiers réglementaires (DICI / KID / PRIIPs).
 Extrais les informations du document DICI fourni et retourne un objet JSON structuré.
@@ -177,6 +176,8 @@ export async function POST(req: NextRequest) {
     }
 
 
+    const client = await clientIa();
+    if (!client) throw new Error("Clé IA absente");
     const response = await client.messages.create({
       model: EXTRACTION_MODEL,
       max_tokens: 2048,

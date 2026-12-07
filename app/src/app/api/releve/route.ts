@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { clientIa } from "@/lib/cleIa";
 import { db } from "@/lib/db";
 import { EXTRACTION_MODEL } from "@/lib/claude";
 import { pdfToLines } from "@/lib/pdfText";
@@ -18,8 +18,6 @@ import { dbFailure } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // Analyse d'un relevé de situation PDF (onglet « Analyse de l'existant ») :
 //   1. extraction du texte (pdfjs, reconstruction des lignes par ordonnée Y —
@@ -106,6 +104,8 @@ async function extractPdfWithClaude(
   accept: (code: string) => boolean,
 ): Promise<{ positions: ExtractedPosition[]; named: NamedPosition[]; total: number | null } | null> {
   try {
+    const client = await clientIa();
+    if (!client) return null;
     const resp = await client.messages.create({
       model: EXTRACTION_MODEL,
       max_tokens: 4096,
