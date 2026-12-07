@@ -64,9 +64,11 @@ npx tsc --noEmit && npm test
 
 La base est un Postgres embarqué (PGlite) : rien à installer. Elle se crée au premier
 lancement (une quinzaine de secondes) dans `app/data/pgdata`, ou dans le dossier
-indiqué par `DATA_DIR`. Tout reste sur l'ordinateur : les fonds déposés, la clé et
-les réglages ne sont envoyés nulle part (seule la lecture par l'IA, si une clé est
-renseignée, transmet le contenu du fichier concerné à Anthropic).
+indiqué par `DATA_DIR`. Les fonds déposés, la clé et les réglages restent sur
+l'ordinateur. Seules les lectures par l'IA, si une clé est renseignée, envoient à
+Anthropic l'extrait nécessaire : un échantillon du fichier déposé quand son format
+n'est pas reconnu, les libellés de catégories à la validation d'un dépôt, les
+documents du client lus par l'IA et le texte des demandes en langage libre.
 
 - **Livrées avec le dépôt** : les données de référence compilées par Charlie
   (conditions des contrats d'assurance-vie, taux des fonds euros, indices,
