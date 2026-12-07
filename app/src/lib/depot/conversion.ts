@@ -18,11 +18,12 @@ export type Ecart = {
   champ?: ChampCible;
 };
 
-export type AlerteUnite = { champ: ChampCible; mediane: number; proposition: "fraction" | "pourcent" };
+export type AlerteUnite = { champ: ChampCible; mediane: number; proposition?: "fraction" | "pourcent" };
 
 type Valeur = string | number | boolean | string[];
 
-const ESPACES = /[\s   ]/g;
+// \s couvre aussi l'insécable (U+00A0), l'insécable fin (U+202F) et l'espace fine (U+2009).
+const ESPACES = /\s/g;
 const ABSENTS = new Set(["", "-", "\u2013", "\u2014", "n/a", "na", "n.a.", "n.a", "n.d.", "n.d", "nd", "nc", "n.c.", "#n/a", "null", "none"]);
 
 function estAbsent(brut: string): boolean {
@@ -101,7 +102,7 @@ function sansAccents(s: string): string {
 }
 const HORS_PERIMETRE = new Set(["action", "actions", "obligation", "obligations"]);
 
-type Lu = { valeur: Valeur; horsBornes?: boolean; avantBornes?: number };
+type Lu = { valeur: Valeur; horsBornes?: boolean };
 
 function convertirCellule(l: LigneCorrespondance, brut: string): Lu | null {
   if (estAbsent(brut)) return null;
@@ -117,6 +118,7 @@ function convertirCellule(l: LigneCorrespondance, brut: string): Lu | null {
       if (n === null) return null;
       const v = Math.round(n);
       if ((l.champ === "sri" || l.champ === "srri") && (v < 1 || v > 7)) return { valeur: v, horsBornes: true };
+      if (l.champ === "morningstar_rating" && (v < 0 || v > 5)) return { valeur: v, horsBornes: true };
       return { valeur: v };
     }
     case "booleen": {
@@ -138,10 +140,12 @@ function convertirCellule(l: LigneCorrespondance, brut: string): Lu | null {
     case "nombre": {
       const n = lireNombre(brut);
       if (n === null) return null;
-      if (!def.unite) return { valeur: n };
+      if (!def.unite) return { valeur: n, horsBornes: Math.abs(n) > 100 };
+      // Une cellule qui porte « % » énonce elle-même son unité, quelle que soit la source déclarée.
+      const enPourcent = l.source === "pourcent" || brut.includes("%");
       // Valeur ramenée en fraction puis dans l'unité de la base.
-      const fraction = l.source === "pourcent" ? n / 100 : n;
-      const pourcent = l.source === "pourcent" ? n : n * 100;
+      const fraction = enPourcent ? n / 100 : n;
+      const pourcent = enPourcent ? n : n * 100;
       switch (def.unite) {
         case "fraction": {
           const v = arrondir(fraction, 6);
@@ -149,13 +153,15 @@ function convertirCellule(l: LigneCorrespondance, brut: string): Lu | null {
         }
         case "pourcent_negatif": {
           const v = arrondir(-Math.abs(pourcent), 4);
-          return { valeur: v };
+          return { valeur: v, horsBornes: Math.abs(v) > 1000 };
         }
         case "pourcent": {
           if (l.forme === "annualisee" && def.periode && def.periode > 1) {
-            return { valeur: arrondir((Math.pow(1 + fraction, def.periode) - 1) * 100, 2) };
+            const v = arrondir((Math.pow(1 + fraction, def.periode) - 1) * 100, 2);
+            return { valeur: v, horsBornes: Math.abs(v) > 1000 };
           }
-          return { valeur: arrondir(pourcent, 4) };
+          const v = arrondir(pourcent, 4);
+          return { valeur: v, horsBornes: Math.abs(v) > 1000 };
         }
       }
     }
@@ -173,6 +179,8 @@ const GARDES: Partial<Record<ChampCible, [number, number]>> = {
   ongoing_charges: [0.001, 0.04],
   ter: [0.001, 0.04],
   volatility_3y: [1, 60],
+  volatility_1y: [1, 80],
+  performance_1y: [-60, 150],
 };
 
 export function convertir(
@@ -246,7 +254,11 @@ export function convertir(
     const med = mediane(vals);
     if (med >= min && med <= max) continue;
     const declare = c.lignes.find((l) => l.champ === champ)?.source;
-    alertes.push({ champ, mediane: med, proposition: declare === "pourcent" ? "fraction" : "pourcent" });
+    // Médiane si l'autre unité était la bonne : déclaré pourcent → x100, déclaré fraction → /100.
+    const autre = declare === "pourcent" ? med * 100 : med / 100;
+    const alerte: AlerteUnite = { champ, mediane: med };
+    if (autre >= min && autre <= max) alerte.proposition = declare === "pourcent" ? "fraction" : "pourcent";
+    alertes.push(alerte);
   }
 
   let dateDonnees: string | null = null;
