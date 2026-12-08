@@ -36,6 +36,23 @@ afterAll(async () => {
 
 const isins = (rows: unknown) => (rows as { isin: string }[]).map((r) => r.isin);
 
+describe("types renvoyés", () => {
+  // PostgREST (Supabase) rendait les `numeric` en nombres JSON ; tout le code
+  // applicatif en dépend (Number.isFinite, additions). PGlite les rend en texte
+  // par défaut : sans conversion, les frais moyens s'affichaient « - ».
+  it("un numeric arrive en nombre, NULL reste null", async () => {
+    const { data } = await db.from("t").select("isin, ter").order("isin");
+    const rows = data as { isin: string; ter: unknown }[];
+    expect(rows[0].ter).toBe(0.01);
+    expect(rows[2].ter).toBeNull();
+  });
+
+  it("une valeur numérique renvoyée par une fonction SQL arrive aussi en nombre", async () => {
+    const r = await pg.query<{ x: unknown }>("select 1.25::numeric as x");
+    expect(r.rows[0].x).toBe(1.25);
+  });
+});
+
 describe("filtres simples", () => {
   it("eq, neq, gt, gte, lt, lte", async () => {
     expect(isins((await db.from("t").select("isin").eq("n", 2)).data)).toEqual(["FR0000000002"]);

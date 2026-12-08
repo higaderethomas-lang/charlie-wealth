@@ -12,10 +12,12 @@ type Etat = {
   nbFonds: number;
   dernierDepot: { nomFichier: string; le: string; dateDonnees: string | null } | null;
   aRafraichir: boolean;
+  nbDemo?: number;
 };
 
-function phrases({ nbFonds, dernierDepot, aRafraichir }: Etat): string[] {
+function phrases({ nbFonds, dernierDepot, aRafraichir, nbDemo = 0 }: Etat): string[] {
   const out = [`${nf.format(nbFonds)} fonds.`];
+  if (nbDemo > 0) out.push(nbDemo === nbFonds ? "Tous fictifs, pour la démonstration." : `Dont ${nf.format(nbDemo)} fictifs, pour la démonstration.`);
   if (dernierDepot?.dateDonnees) out.push(`Données du ${dt(dernierDepot.dateDonnees)}.`);
   if (aRafraichir) out.push("Déposez un export récent.");
   else if (dernierDepot) out.push(`Dernier dépôt le ${dt(dernierDepot.le)} (${dernierDepot.nomFichier}).`);
@@ -44,6 +46,24 @@ export function EtatBase({ version }: { version: number }) {
       vivant = false;
     };
   }, [version, relire]);
+
+  async function demo(method: "POST" | "DELETE") {
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const res = await fetch("/api/reglages/demo", { method });
+      if (!res.ok) throw new Error();
+      setRelire((n) => n + 1);
+    } catch {
+      setErreur(
+        method === "POST"
+          ? "Les fonds de démonstration n'ont pas pu être chargés. Recommencez."
+          : "Les fonds de démonstration n'ont pas pu être retirés. Recommencez.",
+      );
+    } finally {
+      setEnvoi(false);
+    }
+  }
 
   async function reinitialiser() {
     setEnvoi(true);
@@ -77,6 +97,24 @@ export function EtatBase({ version }: { version: number }) {
         <p className={`text-body ${etat.aRafraichir ? "text-warn" : "text-ink-2"}`}>
           {vide ? BASE_VIDE_TITRE : phrases(etat).join(" ")}
         </p>
+      )}
+
+      {vide && (
+        <div className="space-y-3">
+          <p className="text-meta text-muted max-w-[72ch]">
+            Pour essayer l&apos;outil avant de déposer vos fonds, chargez 48 fonds fictifs. Vous les retirerez ensuite
+            en un clic, sans toucher à vos propres fonds.
+          </p>
+          <Btn variant="outline" size="sm" onClick={() => demo("POST")} loading={envoi}>
+            Charger les fonds de démonstration
+          </Btn>
+        </div>
+      )}
+
+      {etat && (etat.nbDemo ?? 0) > 0 && !confirmer && (
+        <Btn variant="ghost" size="sm" onClick={() => demo("DELETE")} loading={envoi}>
+          Retirer les fonds de démonstration
+        </Btn>
       )}
 
       {confirmer && etat && (

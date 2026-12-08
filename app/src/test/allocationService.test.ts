@@ -13,6 +13,7 @@ import {
   universeQuotas,
   markUnverifiedExclusions,
   explainZoneGap,
+  zonesEnClair,
   explainClassGap,
   noteScpiHorsPlafond,
   GEO_SLICE_MAX,
@@ -689,6 +690,18 @@ describe("explainZoneGap", () => {
     volatility_3y: 15,
     sfdr_article: 6,
     ...over,
+  });
+
+  it("nomme la zone en clair, jamais par sa clé technique", () => {
+    expect(explainZoneGap("amerique_nord", [em("A", { region_normalized: "world" })], {})).toMatch(
+      /^Zone « Amérique du Nord » demandée/,
+    );
+    expect(explainZoneGap("emergents", [em("A")], {})).toMatch(/^Zone « Émergents » demandée/);
+    // Les autres constats du moteur sur une zone passent aussi en clair.
+    expect(zonesEnClair("Zone « zone_euro » demandée : impossible à représenter sans casser une autre contrainte.")).toBe(
+      "Zone « Zone euro » demandée : impossible à représenter sans casser une autre contrainte.",
+    );
+    expect(zonesEnClair("Plafond de frais atteint.")).toBe("Plafond de frais atteint.");
   });
 
   it("zone jamais référencée dans l'univers", () => {

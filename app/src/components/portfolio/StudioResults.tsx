@@ -1,5 +1,7 @@
 "use client";
 
+import { SourcesPortefeuille } from "@/components/ui/SourcesDonnees";
+import { noteHorizonSansActions } from "@/lib/profileToConstraints";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,6 +34,7 @@ import { CorrelationCard } from "@/components/portfolio/CorrelationCard";
 import { StressCard } from "@/components/portfolio/StressCard";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { ResultActions } from "@/components/ui/ResultActions";
+import { EnregistrerDossier } from "@/components/dossiers/EnregistrerDossier";
 
 // ─── Projets du client : une poche par projet ─────────────────────────────────
 
@@ -166,7 +169,7 @@ export function StudioResults() {
     removeFund, includeFund, restoreFund,
     resultCov, effectiveResult, effectivePresentation, projected,
     pptBusy, downloadPptx, convention, contract, source,
-    errorMsg, hydrated,
+    errorMsg, hydrated, spec,
   } = usePortfolioStudio();
   const { cabinet } = useCabinet();
 
@@ -283,6 +286,17 @@ export function StudioResults() {
   // d'affichage par fonds (exposition, backtest, historique, lien Frais) pour
   // rester cohérent avec le compteur « N supports » de la présentation.
   const shownActiveLines = shown.lines.filter((l) => l.weight > 0);
+  // Profil sans actions à cause d'un horizon court : on le dit, sauf si le
+  // conseiller a fixé lui-même la répartition (l'horizon ne l'incline alors pas).
+  const noteHorizon =
+    Object.keys(spec.classTargets).length > 0
+      ? null
+      : noteHorizonSansActions({
+          risk: profile.risk_profile,
+          chosenClasses: profile.asset_classes,
+          horizonYears: spec.horizonYears ?? profile.horizon_years,
+          poidsActions: shownActiveLines.filter((l) => l.assetClass === "actions").reduce((t, l) => t + l.weight, 0),
+        });
   const { ter: avgTer, excludedWeight: scpiWeight } = weightedTerDetail(shown.lines);
   const avgTerPct = avgTer != null ? avgTer * 100 : null;
   const projection =
@@ -304,6 +318,7 @@ export function StudioResults() {
           lequel l'écran a été écrit. Il rejoint la place commune à tous les résultats
           (cf. `ResultActions`). */}
       <ResultActions>
+        <EnregistrerDossier />
         <Btn variant="primary" size="sm" loading={pptBusy}
           onClick={downloadPptx}>Exporter (PowerPoint)</Btn>
       </ResultActions>
@@ -466,6 +481,12 @@ export function StudioResults() {
           </Card>
         )}
 
+      {noteHorizon && (
+        <Card className="px-4 py-2.5">
+          <p className="text-meta text-ink-2">{noteHorizon}</p>
+        </Card>
+      )}
+
       {shown.notes
         .filter((n) => n.startsWith("Support") && n.includes("sans place"))
         .map((n) => (
@@ -513,6 +534,7 @@ export function StudioResults() {
         </>
       )}
 
+      <SourcesPortefeuille isins={shownActiveLines.map((l) => l.isin)} />
     </PageShell>
   );
 }

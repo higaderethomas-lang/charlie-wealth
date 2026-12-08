@@ -70,6 +70,9 @@ export const CLES_TRAVAIL = {
     "charlie:releve-handoff",
     // Simulateur ouvert et ses valeurs (le résultat, lui, se recalcule).
     "charlie_simulateur_snapshot",
+    // Dossier client ouvert (id et nom) : « Enregistrer » le met à jour au lieu
+    // d'en créer un autre. Un prompt ouvre un autre sujet, donc aucun dossier.
+    "charlie_dossier_courant",
     // Dernier écran vu dans chaque onglet, pour que le rail y renvoie plutôt
     // que sur les réglages (cf. lib/dernierEcran). C'est du TRAVAIL : un prompt
     // ouvre un autre sujet, il n'y a plus de résultat où revenir.

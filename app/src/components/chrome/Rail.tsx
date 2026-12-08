@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Logo, Search, Settings, TrendingUp } from "@/components/ui/icons";
+import { FolderOpen, Logo, Search, Settings, TrendingUp, Wallet } from "@/components/ui/icons";
 import { useBrand } from "@/components/BrandProvider";
 import { EVT_RESET_TRAVAIL } from "@/lib/dossier";
 import { lireDerniersEcrans, noterEcran, type DerniersEcrans } from "@/lib/dernierEcran";
@@ -13,6 +13,8 @@ import { lireDerniersEcrans, noterEcran, type DerniersEcrans } from "@/lib/derni
 const NAV = [
   { href: "/recherche",    icon: Search,     label: "Recherche" },
   { href: "/portefeuille", icon: TrendingUp, label: "Portefeuille" },
+  { href: "/analyse",      icon: Wallet,     label: "Analyse de l'existant", short: "Existant" },
+  { href: "/dossiers",     icon: FolderOpen, label: "Dossiers" },
 ];
 
 // Réglages (dépôt des fonds, clé IA, état de la base) : un réglage, pas une étape

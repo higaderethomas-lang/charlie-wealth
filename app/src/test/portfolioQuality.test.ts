@@ -117,6 +117,19 @@ describe("ineligibilityReason — ce qu'on ne choisit jamais à la place du cons
     expect(ineligibilityReason(fcpi, new Set(["alternatif"]))).toBe("bloque");
   });
 
+  it("écarte un monétaire en devise étrangère non couverte : la poche de sécurité d'un client en euros", () => {
+    const usd = f({ isin: "LU0261952922", name: "Fidelity Funds US Dollar Cash A Acc USD", assetClass: "monetaire", euroHedged: false });
+    expect(ineligibilityReason(usd)).toBe("devise");
+    // Euro ou couvert en euro : c'est bien de la trésorerie.
+    expect(ineligibilityReason(f({ isin: "E", name: "Ostrum SRI Cash", assetClass: "monetaire", euroHedged: true }))).toBeNull();
+    // Devise inconnue : aucun signal, on ne présume pas.
+    expect(ineligibilityReason(f({ isin: "U", name: "Tresorerie", assetClass: "monetaire", euroHedged: null }))).toBeNull();
+    // La règle vise la trésorerie seule : une action en dollars reste éligible.
+    expect(ineligibilityReason(f({ isin: "A", name: "US Equity", assetClass: "actions", euroHedged: false }))).toBeNull();
+    // Un monétaire en dollars imposé par le conseiller reste logeable.
+    expect(filterAllocatable([usd], ["LU0261952922"]).funds).toHaveLength(1);
+  });
+
   it("laisse passer un fonds ordinaire, y compris quand son nom cite un indice", () => {
     expect(ineligibilityReason(f({ isin: "A", name: "Amundi S&P 500 UCITS ETF", productType: "etf" }))).toBeNull();
     expect(ineligibilityReason(f({ isin: "B", name: "Carmignac Patrimoine", productType: "opcvm" }))).toBeNull();
@@ -564,5 +577,29 @@ describe("ratingBonus — la notation compte, sans commander", () => {
   it("le bonus maximal reste inférieur au bonus de faibles frais", () => {
     // Sinon la notation, rétrospective, l'emporterait sur un coût certain.
     expect(ratingBonus(5)).toBeLessThan(0.15);
+  });
+});
+
+describe("obligations en devise étrangère non couverte, profil prudent", () => {
+  const usd = f({ isin: "USD1", name: "US Treasury Bond USD", assetClass: "obligations", euroHedged: false });
+  const eur = f({ isin: "EUR1", name: "Euro Government Bond", assetClass: "obligations", euroHedged: true });
+  const inconnu = f({ isin: "INC1", name: "Global Bond", assetClass: "obligations", euroHedged: null });
+
+  it("plafond SRI de 3 ou moins : écartées, et comptées", () => {
+    const { funds, dropped } = filterAllocatable([usd, eur], [], new Set(), { maxWeightedSri: 3 });
+    expect(funds.map((x) => x.isin)).toEqual(["EUR1"]);
+    expect(dropped).toEqual({ devise_obligataire: 1 });
+  });
+  it("profil plus dynamique ou sans plafond : gardées", () => {
+    expect(filterAllocatable([usd, eur], [], new Set(), { maxWeightedSri: 4 }).funds).toHaveLength(2);
+    expect(filterAllocatable([usd, eur], [], new Set(), {}).funds).toHaveLength(2);
+  });
+  it("aucune obligation en euros pour les remplacer : on garde plutôt que de vider la classe", () => {
+    const { funds, dropped } = filterAllocatable([usd], [], new Set(), { maxWeightedSri: 2 });
+    expect(funds).toHaveLength(1);
+    expect(dropped.devise_obligataire).toBeUndefined();
+  });
+  it("devise inconnue ou fonds imposé : gardés", () => {
+    expect(filterAllocatable([usd, eur, inconnu], ["usd1"], new Set(), { maxWeightedSri: 3 }).funds).toHaveLength(3);
   });
 });

@@ -5,6 +5,9 @@ import { downloadRapportPptx } from "@/lib/rapportDownload";
 import { downloadDici } from "@/lib/diciDownload";
 import { ArrowLeft, Download } from "@/components/ui/icons";
 import { NavChart } from "@/components/fund/NavChart";
+import { CompleterDici } from "@/components/fund/CompleterDici";
+import { SourcesListe } from "@/components/ui/SourcesDonnees";
+import { ImporterVl } from "@/components/vl/ImporterVl";
 import { SfdrBadge, SriBadge, MorningstarBadge } from "@/components/ui/Badge";
 import { Btn } from "@/components/ui/Btn";
 import { Card } from "@/components/ui/Card";
@@ -37,7 +40,7 @@ const LABEL_DISPLAY: Record<string, string> = {
   "luxflag-climate-finance": "LuxFLAG Climat",
 };
 
-interface Props { fund: FundDetailHF; }
+interface Props { fund: FundDetailHF; provenance?: { groupe: string; texte: string }[] }
 
 // En-tête de bloc : sépare visuellement « le fonds » (métriques propres au support)
 // de « chez le partenaire » (volet CGP : éligibilité, référencement, frais, fiscalité).
@@ -49,7 +52,7 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
-export function FundSheetClient({ fund }: Props) {
+export function FundSheetClient({ fund, provenance = [] }: Props) {
   // Non coté (FCPR/FCPI/FIP/FPCI) : pas de VL quotidienne ni de perf annualisée
   // comparable → on neutralise les blocs « cotés » (KPI perf, graphe VL, perf nette,
   // écart de réplication, risque vol/sharpe) au profit d'une carte dédiée.
@@ -121,6 +124,8 @@ export function FundSheetClient({ fund }: Props) {
                   Télécharger le DICI
                 </Btn>
               )}
+              <CompleterDici isin={fund.isin} />
+              <ImporterVl isin={fund.isin} />
               <Btn
                 variant="outline"
                 size="sm"
@@ -211,6 +216,12 @@ export function FundSheetClient({ fund }: Props) {
           <AvantageFiscalCard fund={fund} />
           <ReferencementCard fund={fund} />
           <FeesCard fund={fund} />
+          {provenance.length > 0 && (
+            <Card className="px-6 py-5">
+              <h3 className="text-label uppercase tracking-widest text-muted font-semibold">Sources des données</h3>
+              <SourcesListe lignes={provenance} />
+            </Card>
+          )}
         </div>
 
       </div>

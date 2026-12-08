@@ -26,12 +26,12 @@ type Valeur = string | number | boolean | string[];
 const ESPACES = /\s/g;
 const ABSENTS = new Set(["", "-", "\u2013", "\u2014", "n/a", "na", "n.a.", "n.a", "n.d.", "n.d", "nd", "nc", "n.c.", "#n/a", "null", "none"]);
 
-function estAbsent(brut: string): boolean {
+export function estAbsent(brut: string): boolean {
   return ABSENTS.has(brut.trim().toLowerCase());
 }
 
 /** Décimal avec virgule ou point, espaces (dont insécables), « % » et « € » ignorés. null si illisible. */
-function lireNombre(brut: string): number | null {
+export function lireNombre(brut: string): number | null {
   let s = brut.replace(ESPACES, "").replace(/[%€]/g, "");
   if (!s) return null;
   const virgules = (s.match(/,/g) ?? []).length;

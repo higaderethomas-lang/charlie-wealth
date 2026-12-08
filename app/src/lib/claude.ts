@@ -1,5 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { cleIa, clientIa } from "@/lib/cleIa";
+import { cleIa, clientIa, type ClientIa } from "@/lib/cleIa";
 import type { ParsedFilters } from "@/lib/types";
 import { documentationTri } from "./fundCriteria";
 import { SORTABLE_COLUMNS, ENUMS, LABELS } from "@/lib/screenerParams";
@@ -7,7 +6,7 @@ import { SORTABLE_COLUMNS, ENUMS, LABELS } from "@/lib/screenerParams";
 // Initialisation paresseuse : le client n'est construit qu'au premier appel LLM.
 // Évite de dépendre de la clé API au chargement du module — les utilitaires purs
 // (ex: sanitizeParsedFilters) restent importables (et testables) sans clé.
-export async function getClient(): Promise<Anthropic> {
+export async function getClient(): Promise<ClientIa> {
   const client = await clientIa();
   if (!client) throw new Error("Clé IA absente");
   return client;

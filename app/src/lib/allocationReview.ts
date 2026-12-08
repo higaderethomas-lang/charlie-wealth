@@ -1,5 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { clientIa } from "./cleIa";
+import { clientIa, type ClientIa } from "./cleIa";
 import type { AllocationResult, AssetClass } from "./optimizer";
 
 // ─── Vérification IA d'une allocation ───────────────────────────────────────
@@ -12,13 +11,13 @@ import type { AllocationResult, AssetClass } from "./optimizer";
 // L'IA ne choisit jamais de fonds ni de poids elle-même : garde-fou contre les
 // hallucinations, et le résultat corrigé reste optimal au sens du moteur.
 //
-// Fournisseur : Anthropic, via le SDK officiel. Clé lue par ./cleIa
-// (base, puis ANTHROPIC_API_KEY).
+// Fournisseur : celui de la clé (Anthropic, OpenAI ou Mistral), via ./cleIa.
+// Le coût affiché suit les tarifs de Claude Haiku : indicatif chez les autres.
 
 // Client créé à l'appel, pas au chargement du module : ce fichier est aussi
 // importé pour ses fonctions pures (coût, validation de la sortie), y compris
 // par des tests hors environnement serveur.
-async function anthropic(): Promise<Anthropic> {
+async function anthropic(): Promise<ClientIa> {
   const client = await clientIa();
   if (!client) throw new Error("Clé IA absente");
   return client;

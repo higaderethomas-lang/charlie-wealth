@@ -115,3 +115,10 @@ describe("diciFeesComplete", () => {
     expect(diciFeesComplete({ ...base, ongoing_charges: null })).toBe(false);
   });
 });
+
+describe("frais d'entrée avec apostrophe typographique (régression)", () => {
+  it("« Frais d’entrée » (’) se lit comme « Frais d'entrée » (')", () => {
+    const t = "Code ISIN : FR0010135103\nFrais d’entrée 2,00 %\nFrais de sortie Néant\nFrais courants 1,45 %";
+    expect(extractDiciFields(t).entry_fees_max).toBe("2.00 %");
+  });
+});
