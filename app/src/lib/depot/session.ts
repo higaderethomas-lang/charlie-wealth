@@ -1,10 +1,11 @@
 // Stockage temporaire, en mémoire, entre l'aperçu d'un dépôt et sa validation.
 import type { Tableau } from "./lecture";
+import type { OrigineCorrespondance } from "./correspondance";
 
 export type SessionDepot = {
   tableau: Tableau;
   nomFichier: string;
-  origine: "quantalys" | "ia";
+  origine: OrigineCorrespondance;
   cree: number;
 };
 

@@ -6,7 +6,12 @@ import { CardTitle } from "@/components/ui/SectionLabel";
 import { Btn } from "@/components/ui/Btn";
 import { formInputCls } from "@/components/ui/FormSection";
 
-type EtatCle = { presente: boolean; masquee: string | null; source: "reglages" | "environnement" | null };
+type EtatCle = {
+  presente: boolean;
+  masquee: string | null;
+  source: "reglages" | "environnement" | null;
+  fournisseur?: string | null;
+};
 
 // Ce que la clé ouvre, relevé dans le code : la lecture par l'IA d'un fichier de
 // fonds hors Quantalys (api/reglages/depot), la lecture des documents du client
@@ -14,9 +19,14 @@ type EtatCle = { presente: boolean; masquee: string | null; source: "reglages" |
 // portefeuille (api/portfolio/brief). Les routes DICI et relevés n'ont pas
 // d'écran qui les appelle : on ne les annonce pas.
 const FACULTATIF =
-  "Facultatif. Sans clé, tout fonctionne sauf la lecture automatique des fichiers dans un autre format que Quantalys, la lecture des documents du client et les demandes en langage libre (recherche et portefeuille).";
+  "Facultatif. Sans clé, tout fonctionne sauf la lecture des documents du client et les demandes en langage libre (recherche et portefeuille). Un fichier de fonds dans un autre format que Quantalys est alors lu d'après les noms de ses colonnes, à vérifier.";
+const FOURNISSEURS = "Clé Anthropic, OpenAI ou Mistral. Le fournisseur est reconnu automatiquement.";
+// Argument de confidentialité pour les documents clients (RGPD) : Mistral AI est
+// une société française qui traite les données en Europe.
+const CONFIDENTIALITE =
+  "Les documents clients lus par l'IA sont envoyés au fournisseur de la clé. Avec Mistral, société française, ils sont traités en Europe.";
 
-/** « Intelligence artificielle » : la clé Anthropic du poste, jamais affichée en entier. */
+/** « Intelligence artificielle » : la clé IA du poste (Anthropic, OpenAI ou Mistral), jamais affichée en entier. */
 export function CleIa() {
   const [etat, setEtat] = useState<EtatCle | null>(null);
   const [saisie, setSaisie] = useState("");
@@ -65,17 +75,22 @@ export function CleIa() {
     <Card className="p-5 sm:p-6 space-y-4">
       <CardTitle>Intelligence artificielle</CardTitle>
       <p className="text-meta text-muted max-w-[72ch]">{FACULTATIF}</p>
+      <p className="text-meta text-muted max-w-[72ch]">{CONFIDENTIALITE}</p>
 
       {etat?.source === "reglages" && (
         <div className="flex flex-wrap items-center gap-4">
-          <p className="text-body text-ink">Clé enregistrée {etat.masquee}</p>
+          <p className="text-body text-ink">
+            Clé {etat.fournisseur ?? ""} enregistrée {etat.masquee}
+          </p>
           <Btn variant="ghost" size="sm" onClick={() => appeler("DELETE")} loading={envoi}>
             Supprimer
           </Btn>
         </div>
       )}
 
-      {etat?.source === "environnement" && <p className="text-body text-ink">Clé fournie par le fichier .env</p>}
+      {etat?.source === "environnement" && <p className="text-body text-ink">Clé {etat.fournisseur ?? ""} fournie par le fichier .env</p>}
+
+      {etat && !etat.presente && <p className="text-meta text-muted">{FOURNISSEURS}</p>}
 
       {etat && !etat.presente && (
         <form
@@ -90,7 +105,7 @@ export function CleIa() {
             autoComplete="off"
             spellCheck={false}
             aria-label="Clé IA"
-            placeholder="sk-ant-…"
+            placeholder="Collez votre clé"
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
             className={`${formInputCls} sm:max-w-sm`}

@@ -36,13 +36,22 @@ import type { AssetClass, FundInput, ReturnWindow } from "./optimizer";
  * Le conseiller garde la main : un support imposé (« Supports imposés ») traverse
  * ce filtre. Ce qu'on interdit, c'est de le CHOISIR à sa place.
  */
-export type IneligibilityReason = "levier" | "structure" | "bloque";
+export type IneligibilityReason = "levier" | "structure" | "bloque" | "devise" | "devise_obligataire";
 
 export const INELIGIBILITY_LABEL: Record<IneligibilityReason, string> = {
   levier: "à effet de levier ou inverse",
   structure: "produit structuré à échéance",
   bloque: "capital bloqué (non coté, avantage fiscal)",
+  devise: "monétaire en devise étrangère non couverte",
+  devise_obligataire: "obligataire en devise étrangère non couverte (profil prudent)",
 };
+
+/**
+ * SRI moyen à partir duquel un profil n'est plus « prudent » au sens de la
+ * règle obligataire ci-dessous. Plafond de 3 ou moins : Prudent, ou un profil
+ * durci par la perte maximale, la réaction à la baisse ou l'horizon.
+ */
+export const SRI_MAX_PRUDENT = 3;
 
 /**
  * Levier explicite : aucun émetteur ne le cache, c'est l'argument commercial.
@@ -107,10 +116,15 @@ const PE_PRODUCT_TYPES = new Set(["fcpr", "fpci"]);
  * éligible (exception PE, cf. ILLIQUID_CLASSES).
  */
 export function ineligibilityReason(
-  f: Pick<FundInput, "name" | "productType" | "assetClass">,
+  f: Pick<FundInput, "name" | "productType" | "assetClass" | "euroHedged">,
   targetedClasses: ReadonlySet<AssetClass> = new Set(),
 ): IneligibilityReason | null {
   const name = f.name ?? "";
+  // Le monétaire est la poche de sécurité d'un client en euros. Libellé dans une
+  // autre devise sans couverture, il porte tout le risque de change (un dollar
+  // bouge de 8 à 10 % par an face à l'euro) : ce n'est plus de la trésorerie.
+  // Devise inconnue (null) : aucun signal, on ne présume pas.
+  if (f.assetClass === "monetaire" && f.euroHedged === false) return "devise";
   if (LEVERAGE_RE.test(name)) return "levier";
   if (SHORT_RE.test(name) && SHORT_INVERSE_CONTEXT_RE.test(name) && !SHORT_LEGITIMATE_RE.test(name)) {
     return "levier";
@@ -134,16 +148,35 @@ export function filterAllocatable(
   funds: FundInput[],
   keep: Iterable<string> = [],
   targetedClasses: ReadonlySet<AssetClass> = new Set(),
+  opts: { maxWeightedSri?: number | null } = {},
 ): { funds: FundInput[]; dropped: Partial<Record<IneligibilityReason, number>> } {
   const kept = new Set([...keep].map((s) => s.toUpperCase()));
   const dropped: Partial<Record<IneligibilityReason, number>> = {};
-  const out = funds.filter((f) => {
+  let out = funds.filter((f) => {
     if (kept.has(f.isin.toUpperCase())) return true;
     const reason = ineligibilityReason(f, targetedClasses);
     if (!reason) return true;
     dropped[reason] = (dropped[reason] ?? 0) + 1;
     return false;
   });
+
+  // Profil prudent : la poche obligataire sert à amortir. Une obligation en
+  // dollars non couverte ajoute le risque de change (8 à 10 % par an face à
+  // l'euro), soit deux à trois fois la volatilité d'un fonds obligataire euro :
+  // ce n'est plus une poche d'amortissement. On ne l'écarte que s'il reste des
+  // obligations en euros ou couvertes pour la remplacer ; sinon on garde
+  // l'univers tel quel plutôt que de vider la classe.
+  const prudent = opts.maxWeightedSri != null && opts.maxWeightedSri <= SRI_MAX_PRUDENT;
+  if (prudent) {
+    const enDevise = (f: FundInput) =>
+      f.assetClass === "obligations" && f.euroHedged === false && !kept.has(f.isin.toUpperCase());
+    const remplacants = out.filter((f) => f.assetClass === "obligations" && !enDevise(f)).length;
+    const n = out.filter(enDevise).length;
+    if (n > 0 && remplacants > 0) {
+      out = out.filter((f) => !enDevise(f));
+      dropped.devise_obligataire = n;
+    }
+  }
   return { funds: out, dropped };
 }
 

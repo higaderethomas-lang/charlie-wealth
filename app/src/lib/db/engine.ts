@@ -3,7 +3,7 @@
 //
 // Server-only.
 
-import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { PGlite, types, type Transaction } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeSync } from "node:fs";
@@ -65,9 +65,19 @@ function verrouiller(dir: string): () => void {
   throw new Error(`Impossible de verrouiller ${chemin}`);
 }
 
+/**
+ * Conversions à la lecture. PostgREST (Supabase, l'ancienne base) rendait les
+ * `numeric` en nombres JSON, et tout le code applicatif en dépend : un frais à
+ * `"0.0030"` échoue à `Number.isFinite`, et `+` concatène au lieu d'additionner.
+ * PGlite les rend en texte par défaut ; on rétablit le contrat d'origine.
+ */
+const PARSERS = {
+  [types.NUMERIC]: (v: string) => Number(v),
+};
+
 /** Instance neuve. Sans `dataDir`, la base vit en mémoire (tests). */
 export async function createPg(opts: { dataDir?: string } = {}): Promise<PGlite> {
-  if (!opts.dataDir) return PGlite.create({ extensions: { pg_trgm, unaccent } });
+  if (!opts.dataDir) return PGlite.create({ extensions: { pg_trgm, unaccent }, parsers: PARSERS });
   // PGlite crée le dossier final mais pas ses parents : sur une installation neuve,
   // `data/` n'existe pas encore.
   mkdirSync(opts.dataDir, { recursive: true });
@@ -75,7 +85,7 @@ export async function createPg(opts: { dataDir?: string } = {}): Promise<PGlite>
   try {
     // `PGlite.create` et non `new PGlite(undefined, options)` : avec un premier argument
     // `undefined`, le constructeur ignore les options, donc les extensions.
-    const pg = await PGlite.create({ dataDir: opts.dataDir, extensions: { pg_trgm, unaccent } });
+    const pg = await PGlite.create({ dataDir: opts.dataDir, extensions: { pg_trgm, unaccent }, parsers: PARSERS });
     const fermer = pg.close.bind(pg);
     pg.close = async () => {
       try {
@@ -181,20 +191,73 @@ export async function refreshDerived(pg: PGlite, opts: { onlyUnpopulated?: boole
   for (const { name } of rows) await pg.exec(`REFRESH MATERIALIZED VIEW "${name}"`);
 }
 
+/**
+ * Accès à une base ouverte une fois, qui applique en route les migrations
+ * apparues depuis. Sans ça, une migration ajoutée pendant que l'outil tourne
+ * (mise à jour par `git pull`, correctif en cours de développement) n'était
+ * appliquée qu'au redémarrage : l'outil lisait d'anciennes vues sans rien
+ * signaler. `signature` liste les migrations présentes ; une liste qui change
+ * relance `preparer`, qui n'applique que ce qui manque.
+ */
+export function creerAcces(
+  ouvrir: () => Promise<PGlite>,
+  signature: () => string,
+  preparer: (pg: PGlite) => Promise<void>,
+): () => Promise<PGlite> {
+  let ouverture: Promise<PGlite> | null = null;
+  let vue = "";
+  let enCours: Promise<PGlite> | null = null;
+  return async () => {
+    if (!ouverture) {
+      vue = signature();
+      const p = ouvrir();
+      ouverture = p;
+      // Un échec d'ouverture ne reste pas en cache : le prochain appel réessaie.
+      p.catch(() => {
+        if (ouverture === p) ouverture = null;
+      });
+      return p;
+    }
+    const pg = await ouverture;
+    const sig = signature();
+    if (sig === vue) return pg;
+    if (!enCours) {
+      enCours = preparer(pg)
+        .then(() => {
+          vue = sig;
+          return pg;
+        })
+        .finally(() => {
+          enCours = null;
+        });
+    }
+    return enCours;
+  };
+}
+
 // L'instance est gardée sur `globalThis` : en développement, Next réévalue les modules
 // à chaque modification, et deux PGlite ouverts sur le même dossier le corrompraient.
 const KEY = Symbol.for("charlie.pglite");
-type Holder = { [KEY]?: Promise<PGlite> };
+const KEY_ACCES = Symbol.for("charlie.pglite.acces");
+type Holder = { [KEY]?: Promise<PGlite>; [KEY_ACCES]?: () => Promise<PGlite> };
 
-/** L'instance de l'application, créée (et la base initialisée) au premier appel. */
-export function getPg(): Promise<PGlite> {
+/** L'instance ouverte, partagée par tous les accès (et par les rechargements de module). */
+function instance(): Promise<PGlite> {
   const g = globalThis as Holder;
   if (!g[KEY]) {
-    g[KEY] = ouvrirBase(dataDir());
-    // Un échec d'ouverture ne doit pas rester en cache : le prochain appel réessaie.
-    g[KEY].catch(() => {
-      delete g[KEY];
+    const p = ouvrirBase(dataDir());
+    g[KEY] = p;
+    p.catch(() => {
+      if (g[KEY] === p) delete g[KEY];
     });
   }
   return g[KEY];
 }
+
+/** L'instance de l'application, créée (et la base initialisée) au premier appel. */
+export function getPg(): Promise<PGlite> {
+  const g = globalThis as Holder;
+  g[KEY_ACCES] ??= creerAcces(instance, () => sqlFiles("migrations").join("|"), applySchema);
+  return g[KEY_ACCES]();
+}
+

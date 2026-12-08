@@ -10,6 +10,7 @@ import {
   type AllocationResult,
 } from "./optimizer";
 import { toFundInputs, canonicalAssetClass, type FundRow } from "./allocationInput";
+import { SPEC_GEO_ZONES } from "./portfolioSpec";
 import {
   buildPresentation,
   PROFILS_MIF,
@@ -730,12 +731,25 @@ const ESG_GAP_LABEL: Record<string, string> = {
  * étape par étape, puis on relâche chaque contrainte une à une pour mesurer
  * combien de fonds elle retient à elle seule. Fonction pure (testable).
  */
+/** Libellé affichable d'une zone (« amerique_nord » → « Amérique du Nord »). */
+export function zoneLabel(zone: string): string {
+  return SPEC_GEO_ZONES.find((z) => z.key === zone)?.label ?? zone;
+}
+
+/**
+ * Le moteur écrit les zones par leur clé technique ; le conseiller lit le
+ * libellé qu'il a coché.
+ */
+export function zonesEnClair(warning: string): string {
+  return warning.replace(/^Zone « ([a-z_]+) »/, (_, k: string) => `Zone « ${zoneLabel(k)} »`);
+}
+
 export function explainZoneGap(zone: string, rows: FundRow[], params: ZoneGapParams): string {
   const regions = new Set(GEO_TO_REGIONS[zone] ?? []);
   const zoneRows = rows.filter(
     (r) => canonicalAssetClass(r) === "actions" && r.region_normalized != null && regions.has(r.region_normalized),
   );
-  const entete = `Zone « ${zone} » demandée : `;
+  const entete = `Zone « ${zoneLabel(zone)} » demandée : `;
   if (zoneRows.length === 0) {
     return entete + "aucun fonds actions de cette zone n'est référencé dans cet univers.";
   }
@@ -979,7 +993,9 @@ export async function optimizeContract(
       .filter(([, w]) => (w ?? 0) > 0)
       .map(([cls]) => cls as AssetClass),
   );
-  const eligible = filterAllocatable(withRetro, params.mustInclude ?? [], targetedClasses);
+  const eligible = filterAllocatable(withRetro, params.mustInclude ?? [], targetedClasses, {
+    maxWeightedSri: maxWeightedSri ?? null,
+  });
   const inputs = eligible.funds;
   const dropped = converted.dropped;
   const eligibilityNotes = Object.entries(eligible.dropped)
@@ -1189,7 +1205,7 @@ export async function optimizeContract(
     );
     return c
       ? explainClassGap(c[1] as AssetClass, Number(c[2]), (rows ?? []) as FundRow[], params)
-      : w;
+      : zonesEnClair(w);
   });
   // Exclusions demandées : marque les supports retenus qu'aucune source ne
   // prouve conformes — le tableau de l'app et le document client le disent.

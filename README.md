@@ -25,31 +25,78 @@ Fonctionnalités :
 
 ## Installation
 
-Prérequis : Node.js 22 (celui des tests du dépôt, 20 minimum) et git.
+### En deux étapes, sans terminal
+
+1. **Installer Node.js** (version LTS) depuis <https://nodejs.org/fr/download>, une
+   seule fois. Installer aussi git (<https://git-scm.com/downloads>) permet de
+   recevoir les mises à jour ; sans git, téléchargez le projet en ZIP depuis GitHub.
+2. **Récupérer le projet**, puis double-cliquer sur **« Lancer Charlie.command »**
+   (Mac) ou **« Lancer Charlie.bat »** (Windows).
+
+Le lanceur récupère la dernière version, installe les composants la première fois
+(quelques minutes), prépare l'outil (une à deux minutes, la première fois et après
+chaque mise à jour), le démarre et ouvre le navigateur. Gardez la fenêtre
+ouverte : la fermer arrête l'outil. Sur Mac, au premier lancement, si le système
+refuse d'ouvrir le fichier : clic droit, « Ouvrir », puis confirmer.
+
+Pour récupérer le projet avec git :
 
 ```bash
 git clone https://github.com/higaderethomas-lang/charlie-wealth.git
-cd charlie-wealth/app
-npm ci
-npm run dev
 ```
 
-Ouvrir ensuite <http://127.0.0.1:3000/reglages> : c'est là que se fait toute la
-configuration, sans toucher à un fichier.
+### Avec un terminal
 
-1. **Déposer l'export des fonds.** Dans Quantalys, recherchez les fonds à reprendre
+Prérequis : Node.js 22 (celui des tests du dépôt, 20 minimum) et git.
+
+```bash
+cd charlie-wealth/app
+npm ci
+npm run build
+npm start
+```
+
+`npm run dev` démarre le mode développement, plus lent, qui recharge le code à
+chaque modification.
+
+### Premiers pas
+
+Tout se règle dans <http://127.0.0.1:3000/reglages>, sans toucher à un fichier.
+
+1. **Essayer avec des fonds de démonstration (facultatif).** Sur une base vide, la
+   zone « Ma base » charge 48 fonds fictifs pour voir l'outil fonctionner. Ils se
+   retirent en un clic, sans toucher aux fonds déposés ensuite.
+2. **Déposer l'export des fonds.** Dans Quantalys, recherchez les fonds à reprendre
    (par exemple les supports d'un contrat), sélectionnez-les tous, puis exportez au
    format CSV Complet. Déposez le fichier dans la zone « Mes fonds », vérifiez
-   l'aperçu et validez. Un export Quantalys est reconnu directement ; un fichier d'un
-   autre format est lu par l'IA si une clé est renseignée.
-2. **Renseigner une clé Anthropic (facultatif).** Elle se saisit dans la zone
-   « Intelligence artificielle » de Réglages. Sans clé, tout fonctionne sauf la
-   lecture automatique des fichiers dans un autre format que Quantalys, la lecture
-   des documents du client et les demandes en langage libre (recherche et
+   l'aperçu et validez. Un export Quantalys est reconnu directement. Un fichier d'un
+   autre format est lu par l'IA si une clé est renseignée, sinon d'après les noms
+   de ses colonnes : l'aperçu permet alors de corriger chaque correspondance,
+   l'unité des pourcentages, et d'ajouter les champs manquants.
+3. **Renseigner une clé IA (facultatif).** Anthropic, OpenAI ou Mistral : elle se
+   saisit dans la zone « Intelligence artificielle » de Réglages, qui reconnaît le
+   fournisseur à la forme de la clé. Sans clé, tout fonctionne sauf la
+   lecture des documents du client et les demandes en langage libre (recherche et
    portefeuille).
-3. **Actualiser les fonds.** Au-delà de 45 jours, les données sont à renouveler : le
-   plus simple est de redéposer un export récent, qui met à jour les fonds déjà
-   présents et ajoute les nouveaux.
+4. **Actualiser les fonds.** Au-delà de 45 jours, les données sont à renouveler (la
+   barre du haut le rappelle) : le plus simple est de redéposer un export récent,
+   qui met à jour les fonds déjà présents et ajoute les nouveaux.
+5. **Sauvegarder.** La zone « Sauvegarde » enregistre dans un fichier les fonds
+   déposés, les réglages, les informations du cabinet et les dossiers clients (sans
+   la clé IA). Gardez-le hors de l'ordinateur ; il se restaure depuis la même zone,
+   y compris sur un autre poste. La barre du haut rappelle de sauvegarder au-delà
+   de 30 jours.
+6. **Garder le travail d'un client.** Sur le résultat d'un portefeuille,
+   « Enregistrer le dossier » le range sous le nom du client, dans la base de
+   l'ordinateur. L'onglet « Dossiers » les liste et les rouvre.
+
+### Mises à jour et problèmes
+
+La zone « Version » de Réglages indique si une mise à jour est publiée et
+l'installe (installation par git) ; fermez puis relancez ensuite l'outil pour
+l'appliquer. Le lanceur fait de même à chaque démarrage.
+« Signaler un problème » ouvre une fiche sur GitHub, déjà remplie de la version.
+N'y mettez aucune donnée client : les fiches sont publiques.
 
 Le fichier `app/.env.local` reste possible mais facultatif : copier `.env.example`
 et y renseigner la clé fait la même chose que l'écran Réglages.
@@ -65,8 +112,8 @@ npx tsc --noEmit && npm test
 La base est un Postgres embarqué (PGlite) : rien à installer. Elle se crée au premier
 lancement (une quinzaine de secondes) dans `app/data/pgdata`, ou dans le dossier
 indiqué par `DATA_DIR`. Les fonds déposés, la clé et les réglages restent sur
-l'ordinateur. Seules les lectures par l'IA, si une clé est renseignée, envoient à
-Anthropic l'extrait nécessaire : un échantillon du fichier déposé quand son format
+l'ordinateur. Seules les lectures par l'IA, si une clé est renseignée, envoient au
+fournisseur de la clé (Anthropic, OpenAI ou Mistral) l'extrait nécessaire : un échantillon du fichier déposé quand son format
 n'est pas reconnu, les libellés de catégories à la validation d'un dépôt, les
 documents du client lus par l'IA et le texte des demandes en langage libre.
 

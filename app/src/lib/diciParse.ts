@@ -95,7 +95,8 @@ export function findSri(text: string): number | null {
 function findPointFee(text: string, kind: "entree" | "sortie"): string | null {
   const label = kind === "entree" ? "entr[ée]e" : "sortie";
   // « Frais d'entrée : 2 % » / « Coûts de sortie 0,00 % » / « Frais d'entrée Néant ».
-  const labelRe = new RegExp(`(?:frais|co[uû]ts?)\\s+(?:d['e]\\s*)?${label}`, "i");
+  // Apostrophe droite (') ou typographique (’) : les PDF produisent l'une ou l'autre.
+  const labelRe = new RegExp(`(?:frais|co[uû]ts?)\\s+(?:d['’e]\\s*)?${label}`, "i");
   const m = labelRe.exec(text);
   if (!m) return null;
   // Fenêtre APRÈS le libellé, bornée au prochain libellé de frais entrée/sortie
@@ -103,7 +104,7 @@ function findPointFee(text: string, kind: "entree" | "sortie"): string | null {
   // faisait lire « 2 % » pour l'entrée) ou à la fin de ligne, 40 caractères max.
   const rest = text.slice(m.index + m[0].length);
   const stop = rest.search(
-    /\n|(?:frais|co[uû]ts?)\s+(?:d['e]\s*)?(?:entr[ée]e|sortie)/i,
+    /\n|(?:frais|co[uû]ts?)\s+(?:d['’e]\s*)?(?:entr[ée]e|sortie)/i,
   );
   const window = (stop === -1 ? rest : rest.slice(0, stop)).slice(0, 40);
   const pct = window.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*%/);

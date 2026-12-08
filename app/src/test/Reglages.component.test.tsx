@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-li
 // Le CGP l'ouvre une fois, base vide : il doit comprendre sans aide. `fetch` est
 // simulé, aucun appel réseau.
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/reglages" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/reglages", useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
 import ReglagesPage from "@/app/(app)/reglages/page";
 import { BaseVideEtat } from "@/components/screener/BaseVideEtat";

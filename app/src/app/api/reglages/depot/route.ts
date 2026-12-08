@@ -7,6 +7,7 @@ import { convertir } from "@/lib/depot/conversion";
 import { clientOuErreur, ErreurIa, proposerCorrespondance } from "@/lib/depot/ia";
 import { creerSession } from "@/lib/depot/session";
 import type { Correspondance } from "@/lib/depot/correspondance";
+import { devinerCorrespondance } from "@/lib/depot/devinette";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,22 +35,21 @@ export async function POST(req: Request) {
     const tableau = lireFichier(new Uint8Array(await fichier.arrayBuffer()), fichier.name);
 
     let correspondance: Correspondance;
+    // Format inconnu lu sans IA (pas de clé, ou IA en échec) : proposition d'après
+    // les noms de colonnes, que le CGP vérifie et complète dans l'aperçu.
+    let note: string | null = null;
     if (estQuantalys(tableau.entetes)) {
       correspondance = correspondanceQuantalys(tableau.entetes);
     } else {
       try {
         correspondance = await proposerCorrespondance(tableau, await clientOuErreur());
       } catch (e) {
-        if (e instanceof ErreurIa && e.code === "sans_cle") {
-          return NextResponse.json(
-            {
-              code: "format_inconnu",
-              message: "Ce format n'est pas reconnu. Ajoutez une clé IA plus bas pour qu'il soit lu automatiquement.",
-            },
-            { status: 422 },
-          );
-        }
-        throw e;
+        if (!(e instanceof ErreurIa)) throw e;
+        correspondance = devinerCorrespondance(tableau);
+        note =
+          e.code === "sans_cle"
+            ? "Format lu d'après les noms de colonnes. Vérifiez chaque correspondance et ajoutez les champs manquants avant de valider."
+            : "L'IA n'a pas pu lire ce format : il a été lu d'après les noms de colonnes. Vérifiez chaque correspondance avant de valider.";
       }
     }
 
@@ -75,6 +75,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       jeton,
       origine: correspondance.origine,
+      note,
       correspondance,
       colonnesIgnorees,
       exemples: fonds.slice(0, 2),

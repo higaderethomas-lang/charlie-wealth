@@ -10,6 +10,8 @@ import { breadcrumbLd, fundLd, pageMetadata } from "@/lib/seo";
 import { fundMetaDescription, fundMetaTitle } from "@/lib/fundSeo";
 import { FundSheetClient } from "./FundSheetClient";
 import { couvertureDeChange } from "@/lib/couvertureChange";
+import { getPg } from "@/lib/db/engine";
+import { lireProvenance } from "@/lib/provenance";
 
 // Standard ISIN (12 chars) OR internal identifiers (FE_*, CRYPTO_*)
 const ISIN_RE = /^[A-Z0-9][A-Z0-9_]{1,29}$/i;
@@ -296,7 +298,7 @@ export default async function FondPage({
           ]),
         ]}
       />
-      <FundSheetClient fund={detail} />
+      <FundSheetClient fund={detail} provenance={await lireProvenance(await getPg(), upper)} />
     </>
   );
 }

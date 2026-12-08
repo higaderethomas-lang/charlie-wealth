@@ -10,13 +10,14 @@ vi.mock("@/lib/db/engine", async (orig) => ({
   getPg: () => Promise.resolve(pg),
 }));
 const verifier = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/verifierCle", () => ({ verifierCleAnthropic: verifier }));
+vi.mock("@/lib/verifierCle", () => ({ verifierCle: verifier }));
 
 import { POST as deposer } from "@/app/api/reglages/depot/route";
 import { POST as valider } from "@/app/api/reglages/depot/valider/route";
 import { GET as lireCle, PUT as poserCle } from "@/app/api/reglages/cle-ia/route";
 import { GET as lireBase, DELETE as vider } from "@/app/api/reglages/base/route";
 import { viderSessions } from "@/lib/depot/session";
+import { isinDemo } from "@/lib/demo/fondsDemo";
 
 const URL_LOCALE = "http://localhost:3000/api/reglages";
 const ancienne = process.env.ANTHROPIC_API_KEY;
@@ -84,13 +85,35 @@ describe("/api/reglages", () => {
     expect(base.dernierDepot.nomFichier).toBe("export.csv");
   });
 
-  it("format inconnu sans clé IA : 422 format_inconnu", async () => {
-    const f = new File(["a;b\n1;2\n"], "inconnu.csv");
-    const r = await deposer(post("/depot", formulaire(f)));
-    expect(r.status).toBe(422);
-    const c = await r.json();
-    expect(c.code).toBe("format_inconnu");
-    expect(c.message).toBe("Ce format n'est pas reconnu. Ajoutez une clé IA plus bas pour qu'il soit lu automatiquement.");
+  it("format inconnu sans clé IA : lu d'après les noms de colonnes, puis validé par le CGP", async () => {
+    const csv = [
+      "Fund name;ISIN code;Currency;Ongoing charges;1Y return;Management company",
+      `Alpha Monde;${isinDemo(1)};EUR;1,2 %;8,5 %;Gestion A`,
+      `Beta Crédit;${isinDemo(2)};EUR;0,6 %;3,1 %;Gestion B`,
+    ].join("\n");
+    const r = await deposer(post("/depot", formulaire(new File([csv], "autre.csv"))));
+    expect(r.status).toBe(200);
+    const d = await r.json();
+    expect(d.origine).toBe("manuelle");
+    expect(d.note).toMatch(/noms de colonnes/);
+    expect(d.bilan.lus).toBe(2);
+    expect(d.exemples[0]).toMatchObject({ name: "Alpha Monde", ongoing_charges: 0.012, performance_1y: 8.5 });
+
+    const v = await valider(post("/depot/valider", JSON.stringify({ jeton: d.jeton, correspondance: d.correspondance })));
+    expect(v.status).toBe(200);
+    expect((await v.json()).ajoutes).toBe(2);
+    const { rows } = await pg.query<{ data_source: string }>("SELECT DISTINCT data_source FROM investissement_funds");
+    expect(rows).toEqual([{ data_source: "import" }]);
+  });
+
+  it("format sans aucune colonne reconnue : aperçu vide à compléter, rien d'écrit", async () => {
+    const r = await deposer(post("/depot", formulaire(new File(["a;b\n1;2\n"], "inconnu.csv"))));
+    expect(r.status).toBe(200);
+    const d = await r.json();
+    expect(d.correspondance.lignes).toEqual([]);
+    expect(d.bilan.lus).toBe(0);
+    const v = await valider(post("/depot/valider", JSON.stringify({ jeton: d.jeton, correspondance: d.correspondance })));
+    expect(v.status).toBe(400);
   });
 
   it("fichier absent : 400", async () => {
@@ -138,7 +161,7 @@ describe("/api/reglages", () => {
     verifier.mockResolvedValue(true);
     expect((await poserCle(json("/cle-ia", "PUT", { cle: "  " }))).status).toBe(400);
     expect((await poserCle(json("/cle-ia", "PUT", { cle: "sk-ant-abcd1234" }))).status).toBe(200);
-    expect(await (await lireCle()).json()).toEqual({ presente: true, masquee: "••••1234", source: "reglages" });
+    expect(await (await lireCle()).json()).toEqual({ presente: true, masquee: "••••1234", source: "reglages", fournisseur: "Anthropic" });
   });
 
   it("origine distante : 403 sur POST, PUT et DELETE", async () => {

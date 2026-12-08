@@ -4,14 +4,24 @@ import { useState } from "react";
 import { Btn } from "@/components/ui/Btn";
 import { Select } from "@/components/ui/Select";
 import { ScrollX } from "@/components/ui/ScrollX";
-import { definitionChamp, type Correspondance, type LigneCorrespondance } from "@/lib/depot/correspondance";
+import {
+  CHAMPS_CIBLES,
+  definitionChamp,
+  type ChampCible,
+  type Correspondance,
+  type LigneCorrespondance,
+  type OrigineCorrespondance,
+  type SourceUnite,
+} from "@/lib/depot/correspondance";
 import type { AlerteUnite, Ecart, FondsConverti } from "@/lib/depot/conversion";
 import { dt, feeFracToPct, fmtAum, fmtEur, fmtFees, fmtSharpe, nf, pct } from "@/lib/format";
 
 /** Réponse de POST /api/reglages/depot. */
 export type ReponseDepot = {
   jeton: string;
-  origine: "quantalys" | "ia";
+  origine: OrigineCorrespondance;
+  /** Format lu sans IA, d'après les noms de colonnes : à vérifier. */
+  note?: string | null;
   correspondance: Correspondance;
   colonnesIgnorees: string[];
   exemples: FondsConverti[];
@@ -35,6 +45,13 @@ const MOTIFS: Record<Exclude<Ecart["motif"], "valeur_hors_bornes">, string> = {
 /** « 4 fonds lus » mais « 1 fonds lu » : accord sur le nombre, 0 et 1 au singulier. */
 function accord(n: number, singulier: string, pluriel: string): string {
   return `${nf.format(n)} ${n > 1 ? pluriel : singulier}`;
+}
+
+/** Nature par défaut d'une colonne ajoutée à la main pour `champ`. */
+export function sourceParDefaut(champ: ChampCible): SourceUnite {
+  const def = definitionChamp(champ);
+  if (def.type === "nombre") return def.unite ? "pourcent" : "nombre";
+  return def.type;
 }
 
 export function phraseResultat({ ajoutes, misAJour }: ResultatDepot): string {
@@ -84,6 +101,17 @@ export function ApercuDepot({
   const modifier = (champ: string, patch: Partial<LigneCorrespondance>) =>
     setLignes((ls) => ls.map((l) => (l.champ === champ ? { ...l, ...patch } : l)));
   const retirer = (champ: string) => setLignes((ls) => ls.filter((l) => l.champ !== champ));
+  const ajouter = (champ: ChampCible) => {
+    const def = definitionChamp(champ);
+    const perf3ou5 = champ.startsWith("performance_") && (def.periode ?? 1) > 1;
+    setLignes((ls) => [
+      ...ls,
+      { champ, colonne: depot.entetes[0] ?? "", source: sourceParDefaut(champ), ...(perf3ou5 ? { forme: "cumulee" as const } : {}) },
+    ]);
+  };
+  const absents = CHAMPS_CIBLES.filter((c) => !lignes.some((l) => l.champ === c.champ));
+  // Format non reconnu : unités et forme des performances sont réglables partout.
+  const reglable = depot.origine !== "quantalys";
 
   async function valider() {
     setEnvoi(true);
@@ -115,6 +143,7 @@ export function ApercuDepot({
 
   return (
     <div className="space-y-5">
+      {depot.note && <p className="text-meta text-ink-2 max-w-[72ch]">{depot.note}</p>}
       <ScrollX>
         <table className="w-full text-meta">
           <thead>
@@ -168,14 +197,25 @@ export function ApercuDepot({
                     </td>
                   ))}
                   <td className="py-2 text-right whitespace-nowrap">
-                    {alerte?.proposition && (l.source === "fraction" || l.source === "pourcent") && (
+                    {(alerte?.proposition || reglable) && (l.source === "fraction" || l.source === "pourcent") && (
                       <Btn
                         variant="outline"
                         size="sm"
                         onClick={() => modifier(l.champ, { source: l.source === "pourcent" ? "fraction" : "pourcent" })}
                         className="mr-2"
+                        title={l.source === "pourcent" ? "Lu aujourd'hui en pourcentage (12,5 = 12,5 %)" : "Lu aujourd'hui en fraction (0,125 = 12,5 %)"}
                       >
                         {l.source === "pourcent" ? "Lire en fraction" : "Lire en pourcentage"}
+                      </Btn>
+                    )}
+                    {reglable && l.forme && (
+                      <Btn
+                        variant="outline"
+                        size="sm"
+                        onClick={() => modifier(l.champ, { forme: l.forme === "cumulee" ? "annualisee" : "cumulee" })}
+                        className="mr-2"
+                      >
+                        {l.forme === "cumulee" ? "Lire en annualisée" : "Lire en cumulée"}
                       </Btn>
                     )}
                     {!obligatoire && (
@@ -190,6 +230,26 @@ export function ApercuDepot({
           </tbody>
         </table>
       </ScrollX>
+
+      {absents.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Select
+            aria-label="Ajouter un champ"
+            value=""
+            onChange={(e) => e.target.value && ajouter(e.target.value as ChampCible)}
+          >
+            <option value="">Ajouter un champ…</option>
+            {absents.map((c) => (
+              <option key={c.champ} value={c.champ}>
+                {c.libelle}
+              </option>
+            ))}
+          </Select>
+          {!lignes.some((l) => l.champ === "isin") || !lignes.some((l) => l.champ === "name") ? (
+            <span className="text-meta text-danger">L&apos;ISIN et le nom du fonds sont indispensables.</span>
+          ) : null}
+        </div>
+      )}
 
       <div className="space-y-1 text-body text-ink-2">
         <p>

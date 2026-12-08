@@ -74,8 +74,11 @@ export type LigneCorrespondance = {
   forme?: Forme;
 };
 
+/** quantalys : format reconnu ; ia : lu par l'IA ; manuelle : proposé d'après les noms de colonnes, vérifié par le CGP. */
+export type OrigineCorrespondance = "quantalys" | "ia" | "manuelle";
+
 export type Correspondance = {
-  origine: "quantalys" | "ia";
+  origine: OrigineCorrespondance;
   lignes: LigneCorrespondance[];
   dateDonnees?: { colonne: string };
 };
@@ -100,8 +103,8 @@ function estObjet(x: unknown): x is Record<string, unknown> {
 /** Vérifie une correspondance venue de l'IA ou d'une règle : toute anomalie lève une Error en français. */
 export function validerCorrespondance(c: unknown, entetes: string[]): Correspondance {
   if (!estObjet(c)) throw new Error("La correspondance des colonnes est illisible.");
-  if (c.origine !== "quantalys" && c.origine !== "ia") {
-    throw new Error("L'origine de la correspondance doit être « quantalys » ou « ia ».");
+  if (c.origine !== "quantalys" && c.origine !== "ia" && c.origine !== "manuelle") {
+    throw new Error("L'origine de la correspondance doit être « quantalys », « ia » ou « manuelle ».");
   }
   if (!Array.isArray(c.lignes)) throw new Error("La correspondance ne contient pas de liste de colonnes.");
 

@@ -591,3 +591,31 @@ export function filterUniverse(
   return { funds: kept, dropped: funds.length - kept.length };
 }
 
+
+/**
+ * Pourquoi un portefeuille sort sans actions alors que le profil en prévoit :
+ * l'horizon court a déplacé la part actions vers les classes défensives
+ * (tiltTargetsForHorizon). Le moteur applique la règle sans rien dire ; le
+ * conseiller voyait un profil Prudent à 0 % d'actions et ne savait pas pourquoi.
+ * Rend la phrase à afficher, ou null quand l'horizon n'y est pour rien.
+ */
+export function noteHorizonSansActions(args: {
+  risk: RiskProfile | null | undefined;
+  chosenClasses?: string[];
+  horizonYears: number | null | undefined;
+  poidsActions: number;
+}): string | null {
+  const { horizonYears, poidsActions } = args;
+  if (horizonYears == null || poidsActions > 0) return null;
+  if ((args.chosenClasses ?? []).length > 0) return null;
+  const risk = args.risk ?? RISK_PROFILE_DEFAUT;
+  const prevu = RISK_TARGETS[risk].actions ?? 0;
+  const apres = tiltTargetsForHorizon(RISK_TARGETS[risk], horizonYears).actions ?? 0;
+  if (prevu <= 0 || apres > 0.5) return null;
+  const ans = horizonYears <= 1 ? "1 an" : `${horizonYears} ans`;
+  return (
+    `Aucune action : sur un horizon de ${ans}, la part actions prévue par le profil (${prevu} %) ` +
+    "est reportée sur les obligations et le monétaire, faute de temps pour se remettre d'une baisse. " +
+    "Allongez l'horizon ou fixez une part d'actions dans le cahier des charges pour en garder."
+  );
+}

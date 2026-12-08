@@ -1232,13 +1232,14 @@ export function optimizeAllocation(
     classWeights[f.assetClass] = (classWeights[f.assetClass] ?? 0) + wFrac[i] * 100;
   });
 
+  const poids = arrondirPoids(wFrac);
   const lines: AllocationLine[] = selected
     .map((f, i) => ({
       isin: f.isin,
       name: f.name,
       assetClass: f.assetClass,
       category: f.category ?? null,
-      weight: Math.round(wFrac[i] * 1000) / 10,
+      weight: poids[i],
       sri: f.sri ?? null,
       sfdr: f.sfdr ?? null,
       ter: f.ter ?? null,
@@ -1334,9 +1335,10 @@ export function reweightAllocation(
   result.lines.forEach((l, i) => {
     classWeights[l.assetClass] = (classWeights[l.assetClass] ?? 0) + wFrac[i] * 100;
   });
+  const poids = arrondirPoids(wFrac);
   const lines = result.lines.map((l, i) => ({
     ...l,
-    weight: Math.round(wFrac[i] * 1000) / 10,
+    weight: poids[i],
   }));
   const effectiveHoldings = 1 / Math.max(wFrac.reduce((s, x) => s + x * x, 0), 1e-12);
 
@@ -1498,4 +1500,27 @@ export function weightedAverage(
     }
   }
   return wsum > 0 ? acc / wsum : null;
+}
+
+/**
+ * Poids en pour cent, au dixième, dont la somme reste celle des fractions
+ * (100 pour un portefeuille complet). Arrondir chaque ligne seule faisait
+ * sommer six lignes à 100,1 % ; on attribue les dixièmes restants aux plus
+ * grands restes (méthode de Hamilton), si bien qu'aucun poids ne bouge de plus
+ * d'un dixième.
+ */
+export function arrondirPoids(fractions: number[]): number[] {
+  const dixiemes = fractions.map((f) => Math.max(0, f) * 1000);
+  const bas = dixiemes.map((d) => Math.floor(d + 1e-9));
+  const cible = Math.round(dixiemes.reduce((a, b) => a + b, 0));
+  let reste = cible - bas.reduce((a, b) => a + b, 0);
+  const ordre = dixiemes
+    .map((d, i) => ({ i, r: d - bas[i] }))
+    .sort((a, b) => b.r - a.r);
+  for (const { i } of ordre) {
+    if (reste <= 0) break;
+    bas[i] += 1;
+    reste -= 1;
+  }
+  return bas.map((d) => d / 10);
 }

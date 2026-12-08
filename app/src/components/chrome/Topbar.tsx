@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HelpCircle, ChevronRight } from "@/components/ui/icons";
 import { useBrand } from "@/components/BrandProvider";
+import { RappelBase } from "@/components/chrome/RappelBase";
 
 
 function breadcrumb(pathname: string): { label: string; href: string }[] {
@@ -22,6 +23,8 @@ const TAB_TITLES: { prefix: string; title: string }[] = [
   { prefix: "/recherche", title: "Recherche" },
   { prefix: "/portefeuille", title: "Portefeuille" },
   { prefix: "/reglages", title: "Réglages" },
+  { prefix: "/dossiers", title: "Dossiers" },
+  { prefix: "/analyse", title: "Analyse de l'existant" },
 ];
 
 function pageTitle(pathname: string): string {
@@ -115,6 +118,8 @@ export function Topbar({ onGuideToggle, guideOpen }: TopbarProps) {
       )}
 
       <div className="flex-1" />
+
+      <RappelBase />
 
       {/* Déclencheur du guide — icône d'aide conventionnelle. Explique la page courante. */}
       <button

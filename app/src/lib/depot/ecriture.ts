@@ -27,7 +27,9 @@ type DernierDepot = Depot & { ajoutes?: number; misAJour?: number };
 export async function ecrireFonds(
   pg: PGlite,
   fonds: FondsDerive[],
-  meta: { source: "quantalys" | "import"; nomFichier: string; dateDonnees: string | null },
+  meta: { source: "quantalys" | "import" | "demo"; nomFichier: string; dateDonnees: string | null },
+  /** false : ne pas noter l'écriture comme dernier dépôt (fonds de démonstration). */
+  opts: { noterDepot?: boolean } = {},
 ): Promise<{ ajoutes: number; misAJour: number }> {
   // Validation avant toute écriture.
   for (const f of fonds) {
@@ -101,8 +103,10 @@ export async function ecrireFonds(
 
   // Après la transaction : si elle a échoué, on n'arrive pas ici et dernier_depot reste intact.
   await refreshDerived(pg);
-  const depot: DernierDepot = { nomFichier: meta.nomFichier, le, dateDonnees: meta.dateDonnees, ajoutes, misAJour };
-  await ecrireParametre("dernier_depot", depot, createDb(async () => pg));
+  if (opts.noterDepot !== false) {
+    const depot: DernierDepot = { nomFichier: meta.nomFichier, le, dateDonnees: meta.dateDonnees, ajoutes, misAJour };
+    await ecrireParametre("dernier_depot", depot, createDb(async () => pg));
+  }
   return { ajoutes, misAJour };
 }
 
