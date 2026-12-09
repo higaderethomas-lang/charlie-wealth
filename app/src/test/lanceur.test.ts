@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { besoinConstruction, besoinInstallation, empreinte, empreinteCode } from "../../../lancer.mjs";
+import { besoinConstruction, besoinInstallation, empreinte, empreinteCode, modeLancement } from "../../../lancer.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "charlie-lanceur-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -56,5 +56,15 @@ describe("lanceur : refaire la version de production seulement quand le code cha
     writeFileSync(temoin, empreinteCode(app));
     rmSync(join(app, ".next", "BUILD_ID"));
     expect(besoinConstruction(app, temoin)).toBe(true);
+  });
+});
+
+describe("lanceur : préparer sans démarrer, pour une installation par un assistant", () => {
+  it("--preparer installe et construit seulement", () => {
+    expect(modeLancement(["--preparer"])).toBe("preparer");
+  });
+  it("sans option : le parcours complet, démarrage compris", () => {
+    expect(modeLancement([])).toBe("lancer");
+    expect(modeLancement(["--autre"])).toBe("lancer");
   });
 });

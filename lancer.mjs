@@ -8,6 +8,11 @@
 //    répond plus vite qu'en mode développement.
 // 4. Démarre l'outil, puis ouvre le navigateur dès qu'il répond.
 // Si l'outil tourne déjà, ouvre seulement le navigateur.
+//
+// `node lancer.mjs --preparer` fait les étapes 1 à 3 puis s'arrête, sans démarrer
+// l'outil : c'est ce qu'appelle un assistant (Claude Code) qui installe Charlie
+// pour un cabinet (cf. INSTALLATION.md). Le démarrage revient ensuite au fichier
+// « Lancer Charlie », dont la fenêtre ne dépend pas de la session de l'assistant.
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -95,6 +100,11 @@ function installer() {
   writeFileSync(TEMOIN, empreinte(join(APP, "package-lock.json")));
 }
 
+/** "preparer" : installer et construire sans démarrer ; "lancer" : le parcours complet. */
+export function modeLancement(argv = process.argv.slice(2)) {
+  return argv.includes("--preparer") ? "preparer" : "lancer";
+}
+
 async function repond() {
   try {
     await fetch(`${ADRESSE}/api/health`, { signal: AbortSignal.timeout(3000) });
@@ -114,6 +124,16 @@ function ouvrirNavigateur() {
 }
 
 async function main() {
+  if (modeLancement() === "preparer") {
+    mettreAJour();
+    installer();
+    if (!construire()) {
+      dire("La préparation a échoué. Le message ci-dessus en donne la raison.");
+      process.exit(1);
+    }
+    dire("Charlie Wealth est installé et prêt à démarrer.");
+    return;
+  }
   if (await repond()) {
     dire("Charlie Wealth tourne déjà : ouverture du navigateur.");
     ouvrirNavigateur();

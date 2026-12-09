@@ -4,6 +4,24 @@ Outil de recherche de fonds et de construction de portefeuille pour les conseill
 en gestion de patrimoine (CGP). Chaque cabinet l'installe sur sa machine, avec sa
 propre base : aucun compte, aucun serveur partagé.
 
+## Installer avec Claude Code
+
+Ouvrez Claude Code (ou un autre assistant de code) et collez ce texte :
+
+```text
+Installe Charlie Wealth sur mon ordinateur. Commence par lire les instructions
+d'installation : https://raw.githubusercontent.com/higaderethomas-lang/charlie-wealth/main/INSTALLATION.md
+puis suis-les exactement, étape par étape. Je suis conseiller en gestion de
+patrimoine, pas développeur : explique-moi simplement ce que tu fais, en français,
+et demande-moi avant d'installer quoi que ce soit.
+```
+
+L'assistant vérifie Node.js, récupère l'outil dans le dossier `charlie-wealth` de
+votre dossier personnel, le prépare (trois à six minutes la première fois), le
+démarre et peut poser un raccourci « Charlie Wealth » sur le Bureau. Ensuite, un
+double clic sur ce raccourci suffit : l'outil se met à jour et s'ouvre dans le
+navigateur. Le détail des étapes est dans [`INSTALLATION.md`](INSTALLATION.md).
+
 ## Structure
 
 ```
@@ -32,6 +50,8 @@ Fonctionnalités :
   exposition agrégée, rapports PowerPoint.
 
 ## Installation
+
+Le plus simple est de passer par Claude Code (section ci-dessus). Sans assistant :
 
 ### En deux étapes, sans terminal
 
