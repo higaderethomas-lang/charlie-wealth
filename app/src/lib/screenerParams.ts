@@ -8,12 +8,12 @@ import type { ParsedFilters } from "./types";
 import { asExactIsin } from "./search";
 import { colonneCanonique } from "./fundCriteria";
 
-// Colonnes triables exposées par /api/funds (miroir de VALID_SORT côté route).
+// Colonnes triables exposées par /api/funds (la route lit cette liste).
 // Source unique partagée : le parsing NLP (sort_intent) ne peut viser qu'une de ces
 // colonnes, et la route retombe sur "data_completeness" pour toute valeur hors liste.
 export const SORTABLE_COLUMNS = [
   "performance_3y", "performance_1y", "performance_5y", "ter", "ongoing_charges",
-  "aum_eur", "sharpe_1y", "sharpe_3y", "volatility_1y", "max_drawdown_3y",
+  "aum_eur", "sharpe_1y", "sharpe_3y", "volatility_1y", "volatility_3y", "max_drawdown_3y",
   "morningstar_rating", "track_record_years", "data_completeness",
   "retrocession_cgp", "entry_fee_max", "alpha_3y",
 ] as const;

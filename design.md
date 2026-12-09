@@ -50,7 +50,7 @@ Une action = **un seul verbe**, le même partout. On ne réinvente pas un mot pa
 | **Déposer** | Charger un **fichier** depuis le disque (relevé, DIC, document) | « Importer un document », « Téléverser » |
 | **Importer** | Reprendre un **élément déjà produit dans l'app** (le portefeuille construit) | — |
 | **Exporter** | Produire un document Charlie téléchargeable (PDF, PowerPoint) | « Télécharger » (réservé au fetch d'un fichier tiers, ex. un DICI) |
-| **Rechercher** | Lancer une recherche dans un référentiel : fonds (Recherche), partenaires et contrats (Partenaires) | « Chercher », « Lancer la recherche », « Trouver » |
+| **Rechercher** | Lancer une recherche dans un référentiel : fonds (Recherche), contrats (Contrats) | « Chercher », « Lancer la recherche », « Trouver » |
 | **Comparer** | Mettre en regard plusieurs objets | — |
 | **Commencer** | Entrer dans un parcours depuis un carrefour | « Commencer avec… » (on coupe le complément) |
 | **Réglages** | Revenir aux paramètres depuis une page résultat | « Modifier », « Retour » |
@@ -73,6 +73,7 @@ Les **cinq** onglets de travail se lisent **exactement pareil**. Un écart de la
 | Onglet | Titre | Verbe | Ce qu'il y a dessous |
 |---|---|---|---|
 | Recherche | Trouver le bon **support**. | Rechercher | les 6 familles de filtres |
+| Contrats | Trouver le bon **contrat**. | Rechercher | enveloppes · tri · tableau des contrats (médianes perf., vol., Sharpe à 3 ans) |
 | Portefeuille | Trouver le bon **portefeuille**. | Construire | profil client · portefeuille |
 | Simulateurs | Trouver le bon **simulateur**. | Analyser | le catalogue par famille |
 | Frais | Trouver le vrai **coût**. | Calculer | portefeuille · réglages |
@@ -140,7 +141,8 @@ Un lien qui envoie vers un autre parcours **transporte le contexte déjà saisi*
 ### Ordre de présentation (rail, visite, landing)
 Deux ordres coexistent, et ils ne sont pas interchangeables. On ne range jamais les onglets ou les sections par ordre d'arrivée ni par ordre alphabétique.
 
-- **Le rail et la visite guidée suivent le flux de travail dans l'outil** : Recherche (trouver le support) → Portefeuille (construire) → Simulateurs (projeter, chiffrer, et diagnostiquer un portefeuille existant) → Frais (le coût et la rémunération) → Partenaires (référentiel des contrats, consultation plus qu'étape) ; Mon cabinet reste en pied de rail, c'est un réglage. La **visite garde l'ordre du rail** et **réutilise ses icônes** : elle sert à reconnaître l'interface, pas à raconter une histoire. **Il n'y a pas d'accueil** : un écran de garde dont le seul contenu utile était déjà la recherche coûtait un clic à chaque dossier. Le premier onglet EST la recherche de supports.
+- **Le rail et la visite guidée suivent le flux de travail dans l'outil** : Recherche (trouver le support) → Contrats (choisir l'enveloppe chez l'assureur : frais, fonds euros, solidité, qualité de l'univers d'unités de compte) → Portefeuille (construire) → Analyse de l'existant (diagnostiquer le relevé d'un client) → Dossiers (rouvrir un dossier) ; Réglages reste en pied de rail, c'est un réglage. La **visite garde l'ordre du rail** et **réutilise ses icônes** : elle sert à reconnaître l'interface, pas à raconter une histoire. Elle ne présente **aucun onglet absent du rail** (garde de test). **Il n'y a pas d'accueil** : un écran de garde dont le seul contenu utile était déjà la recherche coûtait un clic à chaque dossier. Le premier onglet EST la recherche de supports.
+- **Le trio du CGP : performance, volatilité, Sharpe, sur la même période (3 ans).** Partout où un fonds ou un univers de supports est jugé (tableau de résultats, fiche contrat, comparaison), les trois se lisent côte à côte. Un Sharpe ne se compare qu'au sein d'une classe d'actifs : les classements « meilleurs Sharpe » sont toujours par classe. Une médiane d'univers ne s'affiche qu'à partir de 10 supports notés.
 - **La landing publique ouvre sur la construction d'allocation, puis suit le déroulé d'un dossier client** : Construire (ce que le visiteur vient chercher : l'outil est présenté comme un agent d'allocation, la première diapo tient cette promesse) → d'où part le client (Analyser) → où il veut aller (Simuler) → ce qu'on lui propose (Rechercher, Partenaires) → ce que ça coûte (Frais). Le visiteur ne connaît pas encore les onglets, il connaît son métier.
 - Une brique **en veille n'est annoncée nulle part** : le même interrupteur retire l'onglet du rail, l'étape de la visite et la diapo de la landing. On ne promet pas une page qu'on ne peut pas ouvrir.
 - **Barre d'onglets mobile** : à six onglets chaque case fait ~63px à 375px, la largeur minimale visée, et les libellés y tiennent en entier. Un libellé qui ne tient pas se raccourcit (`short`), il ne se tronque **jamais** en plein mot. Sous 360px (`max-xs:`), la barre passe en **icônes seules** — comme le rail desktop — plutôt que de couper six mots ; l'`aria-label` garde le nom complet.

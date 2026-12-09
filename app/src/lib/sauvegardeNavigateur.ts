@@ -4,7 +4,7 @@
 /** Préfixe des clés du navigateur propres à l'outil. */
 export const PREFIXE_NAVIGATEUR = "charlie_";
 /** Clés qui ne se sauvegardent pas (état d'affichage, pas des données). */
-export const CLES_NAVIGATEUR_EXCLUES = new Set(["charlie_tour_v11_done"]);
+export const CLES_NAVIGATEUR_EXCLUES = new Set(["charlie_tour_v12_done"]);
 
 export function cleNavigateurSauvegardee(cle: string): boolean {
   return cle.startsWith(PREFIXE_NAVIGATEUR) && !CLES_NAVIGATEUR_EXCLUES.has(cle);

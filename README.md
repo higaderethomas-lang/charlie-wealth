@@ -19,7 +19,15 @@ design.md     Charte de design (fait autorité pour toute interface)
 Fonctionnalités :
 
 - **Trouver le bon support** : filtres multicritères, tri, recherche en langage
-  naturel, fiche détaillée de chaque fonds.
+  naturel, fiche détaillée de chaque fonds. Chaque fonds porte sa performance, sa
+  volatilité et son ratio de Sharpe à 3 ans, triables d'un clic.
+- **Choisir le bon contrat** : les contrats d'assurance vie, de capitalisation et
+  PER de vos assureurs, comparés sur leurs frais, leur fonds euros, la solidité de
+  l'assureur (Solvabilité II, notation) et la qualité de leur univers d'unités de
+  compte (médianes de performance, de volatilité et de Sharpe à 3 ans). Chaque
+  contrat a sa fiche, avec la carte risque et rendement de ses supports et les
+  meilleurs Sharpe par classe d'actifs ; deux ou trois contrats se comparent côte
+  à côte.
 - **Trouver le bon portefeuille** : construction et analyse d'allocation,
   exposition agrégée, rapports PowerPoint.
 

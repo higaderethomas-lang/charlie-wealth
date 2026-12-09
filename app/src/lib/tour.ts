@@ -6,22 +6,25 @@
 
 export type TourStep = {
   /** Clé stable, sert aussi à choisir l'icône côté composant. */
-  key: "recherche" | "portefeuille" | "simulateurs" | "frais" | "partenaires" | "aide";
+  key: "recherche" | "contrats" | "portefeuille" | "analyse" | "dossiers" | "aide";
   title: string;
   body: string;
 };
 
 // La visite suit l'ordre du rail, pas l'ordre d'un dossier client : elle sert à
-// reconnaître l'interface, et ses icônes sont celles des onglets. Le rail lui
-// même est ordonné selon le flux de travail (trouver, bâtir, projeter, chiffrer,
-// loger), la visite en hérite. Dernière étape : les deux repères hors onglets
-// (l'aide contextuelle et les réglages du cabinet), regroupés pour ne pas
-// allonger la visite d'une septième fenêtre.
+// reconnaître l'interface, et ses icônes sont celles des onglets. Dernière étape :
+// les deux repères hors onglets (l'aide contextuelle et les Réglages), regroupés
+// pour ne pas allonger la visite d'une septième fenêtre.
 export const TOUR_STEPS: TourStep[] = [
   {
     key: "recherche",
     title: "Recherche",
-    body: "La recherche de supports. Décrivez en une phrase ce que vous cherchez, ou réglez les filtres, et Charlie ouvre les résultats à filtrer et comparer.",
+    body: "Les fonds de votre base. Décrivez en une phrase ce que vous cherchez, ou réglez les filtres : chaque fonds porte sa performance, sa volatilité et son Sharpe à 3 ans.",
+  },
+  {
+    key: "contrats",
+    title: "Contrats",
+    body: "Les contrats de vos assureurs : frais, fonds euros, solidité de l'assureur, et la qualité de leurs unités de compte. Cochez-en deux ou trois pour les comparer.",
   },
   {
     key: "portefeuille",
@@ -29,24 +32,19 @@ export const TOUR_STEPS: TourStep[] = [
     body: "L'allocation, construite à partir du profil du client. Décrivez le dossier en une phrase, ou réglez les blocs, et Charlie propose le portefeuille.",
   },
   {
-    key: "simulateurs",
-    title: "Simulateurs",
-    body: "Chiffrer avant de proposer : impôt, PER, retraite, crédit immobilier, plus-value, et le diagnostic d'un portefeuille existant à partir des relevés. Les valeurs déjà saisies suivent d'un onglet à l'autre.",
+    key: "analyse",
+    title: "Analyse de l'existant",
+    body: "Déposez le relevé d'un client : Charlie mesure le risque, les frais et la diversification de ce qu'il détient, et propose des arbitrages.",
   },
   {
-    key: "frais",
-    title: "Frais",
-    body: "Ce que le portefeuille coûte au client et ce qu'il rapporte au cabinet, poste par poste, sur toute la durée.",
-  },
-  {
-    key: "partenaires",
-    title: "Partenaires",
-    body: "Vos assureurs et leurs contrats : frais, rendement des fonds en euros, supports référencés. De quoi choisir l'enveloppe.",
+    key: "dossiers",
+    title: "Dossiers",
+    body: "Les dossiers clients enregistrés sur ce poste, à rouvrir là où vous les aviez laissés.",
   },
   {
     key: "aide",
     title: "Aide et réglages",
-    body: "L'icône d'aide, en haut à droite, explique la page ouverte et rouvre cette visite. En pied de rail, Mon cabinet retient vos partenaires et vos rétrocessions, réutilisés partout.",
+    body: "L'icône d'aide, en haut à droite, explique la page ouverte et rouvre cette visite. En pied de rail, Réglages accueille le dépôt de vos fonds, la clé IA et la sauvegarde.",
   },
 ];
 
@@ -74,7 +72,10 @@ export const TOUR_STEPS: TourStep[] = [
 // v11 : l'accueil disparaît, le premier onglet EST la recherche (nouvelle icône,
 //       nouveau nom). Sans bump, celui qui a déjà vu la visite trouverait un
 //       rail qui ne ressemble plus à celui qu'on lui a présenté.
-const KEY = "charlie_tour_v11_done";
+// v12 : version locale du club. Le rail n'a plus Simulateurs, Frais, Partenaires
+//       ni Mon cabinet ; il gagne Contrats, Analyse de l'existant et Dossiers. La
+//       visite v11 présentait des onglets absents : le bump la rejoue une fois.
+const KEY = "charlie_tour_v12_done";
 
 export function isTourDone(): boolean {
   if (typeof window === "undefined") return true;

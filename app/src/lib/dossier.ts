@@ -77,6 +77,9 @@ export const CLES_TRAVAIL = {
     // que sur les réglages (cf. lib/dernierEcran). C'est du TRAVAIL : un prompt
     // ouvre un autre sujet, il n'y a plus de résultat où revenir.
     "charlie_dernier_ecran",
+    // Liste des contrats telle qu'on l'a laissée (phrase, enveloppe, tri), pour
+    // la retrouver en revenant d'une fiche contrat ou d'un autre onglet.
+    "charlie_contrats_liste",
   ],
 } as const;
 
@@ -93,7 +96,7 @@ export const CLES_CABINET = [
   // Contrats distribués et conventions de rémunération.
   "charlie_cabinet_settings",
   // Visite guidée déjà vue.
-  "charlie_tour_v11_done",
+  "charlie_tour_v12_done",
   // Compteurs d'usage servant de pré-filtre à l'invitation (cf. lib/engagement).
   "charlie_reach_v1",
   // Coordonnées déjà laissées depuis ce navigateur (cf. lib/contactLocal). Effacer

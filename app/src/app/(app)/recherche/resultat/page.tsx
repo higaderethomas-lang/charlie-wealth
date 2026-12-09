@@ -744,8 +744,12 @@ function RechercheInner() {
                   <option value="performance_1y">Perf 1A</option>
                   <option value="performance_5y">Perf 5A</option>
                   <option value="aum_eur">Encours</option>
+                  <option value="sharpe_3y">Sharpe 3A</option>
                   <option value="sharpe_1y">Sharpe 1A</option>
+                  <option value="volatility_3y">Volatilité 3A</option>
                   <option value="volatility_1y">Volatilité 1A</option>
+                  <option value="max_drawdown_3y">Perte max. 3A</option>
+                  <option value="alpha_3y">Alpha 3A</option>
                   <option value="ongoing_charges">TER</option>
                   <option value="morningstar_rating">Morningstar</option>
                   <option value="track_record_years">Ancienneté</option>

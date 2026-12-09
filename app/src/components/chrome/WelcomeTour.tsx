@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   X, ArrowLeft, ArrowRight, Check,
-  Search, TrendingUp, Shield, HelpCircle, Sigma, Calculator,
+  Search, TrendingUp, Shield, HelpCircle, Wallet, FolderOpen,
 } from "@/components/ui/icons";
 import {
   TOUR_OPEN_EVENT,
@@ -24,10 +24,10 @@ import { useDialogKeyboard } from "@/lib/dialogKeyboard";
 function StepIcon({ stepKey, size = 20 }: { stepKey: TourStep["key"]; size?: number }) {
   switch (stepKey) {
     case "recherche": return <Search size={size} strokeWidth={1.7} />;
+    case "contrats": return <Shield size={size} strokeWidth={1.7} />;
     case "portefeuille": return <TrendingUp size={size} strokeWidth={1.7} />;
-    case "simulateurs": return <Sigma size={size} strokeWidth={1.7} />;
-    case "frais": return <Calculator size={size} strokeWidth={1.7} />;
-    case "partenaires": return <Shield size={size} strokeWidth={1.7} />;
+    case "analyse": return <Wallet size={size} strokeWidth={1.7} />;
+    case "dossiers": return <FolderOpen size={size} strokeWidth={1.7} />;
     case "aide":      return <HelpCircle size={size} strokeWidth={1.7} />;
   }
 }

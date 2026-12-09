@@ -23,7 +23,11 @@ function SriScale({ value }: { value: number }) {
 
 export function RisqueCard({ fund }: { fund: FundDetailHF }) {
   const sri = fund.risk_score ?? fund.srri;
-  const has3yData = (fund.track_record_years ?? 0) >= 3;
+  // Même garde que le bandeau KPI : une ancienneté inconnue n'invalide rien. La
+  // compter pour 0 an masquait la volatilité et le Sharpe à 3 ans de fonds qui
+  // les portent, alors que le tableau de résultats les affiche.
+  const tr = fund.track_record_years;
+  const has3yData = tr == null || tr >= 3 - 0.25;
   // Volatilité 1A et Sharpe 1A sont dans le bandeau KPI en haut de fiche, avec
   // la même valeur : les répéter ici, c'est le principe 4 de design.md (« jamais
   // deux indicateurs qui disent la même chose »). La carte ne garde que ce que

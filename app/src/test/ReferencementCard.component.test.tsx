@@ -25,6 +25,14 @@ describe("ReferencementCard", () => {
     expect(screen.getByText("BNP Paribas Cardif")).toBeTruthy();
   });
 
+  it("chaque contrat mène à sa fiche contrat", () => {
+    render(<ReferencementCard fund={fundWith([{ company: "Spirica", contracts: ["Linxea Spirit"] }])} />);
+    expect(screen.getByRole("link", { name: "Linxea Spirit" })).toHaveAttribute(
+      "href",
+      "/contrats/Spirica%3A%3ALinxea%20Spirit",
+    );
+  });
+
   it("affiche l'état vide quand aucun référencement", () => {
     render(<ReferencementCard fund={fundWith([])} />);
     expect(screen.getByText("Aucun référencement renseigné")).toBeTruthy();

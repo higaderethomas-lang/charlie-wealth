@@ -10,15 +10,24 @@ import {
 } from "@/lib/tour";
 
 describe("tour content", () => {
-  it("suit l'ordre du rail : recherche, portefeuille, simulateurs, frais, partenaires, aide", () => {
+  it("suit l'ordre du rail : recherche, contrats, portefeuille, analyse, dossiers, aide", () => {
     expect(TOUR_STEPS.map((s) => s.key)).toEqual([
       "recherche",
+      "contrats",
       "portefeuille",
-      "simulateurs",
-      "frais",
-      "partenaires",
+      "analyse",
+      "dossiers",
       "aide",
     ]);
+  });
+
+  // Régression : la visite v11 présentait Simulateurs, Frais, Partenaires et Mon
+  // cabinet, absents du rail de cette version.
+  it("ne présente aucun onglet absent du rail", () => {
+    const texte = TOUR_STEPS.map((s) => `${s.title} ${s.body}`).join(" ");
+    for (const absent of ["Simulateurs", "Frais", "Partenaires", "Mon cabinet"]) {
+      expect(texte).not.toContain(absent);
+    }
   });
 
   it("chaque étape a un titre et un corps non vides", () => {
@@ -45,10 +54,10 @@ describe("tour content", () => {
 });
 
 describe("tour storage", () => {
-  const CURRENT = "charlie_tour_v11_done";
+  const CURRENT = "charlie_tour_v12_done";
   // Clés des versions antérieures, y compris la variante `v8s` qui marquait la
   // visite vue quand les Simulateurs étaient encore derrière une variable d'env.
-  const ANCIENNES = ["charlie_tour_v7_done", "charlie_tour_v8_done", "charlie_tour_v8s_done", "charlie_tour_v9_done"];
+  const ANCIENNES = ["charlie_tour_v7_done", "charlie_tour_v8_done", "charlie_tour_v8s_done", "charlie_tour_v9_done", "charlie_tour_v11_done"];
 
   beforeEach(() => {
     [CURRENT, ...ANCIENNES].forEach((k) => localStorage.removeItem(k));

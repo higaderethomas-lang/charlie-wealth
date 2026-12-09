@@ -28,6 +28,24 @@ describe("guideForPath", () => {
     expect(guideForPath("/cabinet").title).not.toBe("Charlie");
   });
 
+  it("onglet Contrats : liste, fiche et comparaison ont chacun leur guide", () => {
+    expect(guideForPath("/contrats").title).toBe("Contrats");
+    expect(guideForPath("/contrats?tri=sharpe").title).toBe("Contrats");
+    expect(guideForPath("/contrats/Spirica%3A%3AVie").title).toBe("Fiche contrat");
+    expect(guideForPath("/contrats/comparer?c=a").title).toBe("Comparer des contrats");
+  });
+
+  // Régression : le guide général présentait Simulateurs, Frais, Partenaires et
+  // Mon cabinet, absents du rail de cette version.
+  it("le guide général ne cite que les onglets du rail", () => {
+    const g = guideForPath("/");
+    const texte = [g.intro, ...g.sections.flatMap((s) => s.items)].join(" ");
+    for (const absent of ["Simulateurs", "Frais :", "Partenaires", "Mon cabinet"]) {
+      expect(texte).not.toContain(absent);
+    }
+    expect(texte).toContain("Contrats");
+  });
+
   it("matche les sous-chemins par préfixe (fiche fonds)", () => {
     expect(guideForPath("/fonds/FR0000974005").title).toBe("Fiche fonds");
     expect(guideForPath("/recherche?q=etf").title).toBe("Recherche");
