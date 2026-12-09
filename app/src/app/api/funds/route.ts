@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { feeFracToPct, capitalize } from "@/lib/format";
 import { asExactIsin, expandSearchAliases } from "@/lib/search";
-import { relaxationOrder, relaxLabel, keepAllowed, ENUMS, LABELS } from "@/lib/screenerParams";
+import { relaxationOrder, relaxLabel, keepAllowed, ENUMS, LABELS, SORTABLE_COLUMNS } from "@/lib/screenerParams";
 import { critereFondsParColonne } from "@/lib/fundCriteria";
 import { rankByFit, SOFT_TOLERANCE, type FitContext } from "@/lib/fitScore";
 import { dbFailure } from "@/lib/apiError";
@@ -211,12 +211,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     ? 0
     : prioritizeComplete ? INTENT_MIN_COMPLETENESS : BASE_MIN_COMPLETENESS;
 
-  const VALID_SORT = new Set([
-    "performance_3y","performance_1y","performance_5y","ter","ongoing_charges",
-    "aum_eur","sharpe_1y","sharpe_3y","volatility_1y","max_drawdown_3y",
-    "morningstar_rating","track_record_years","data_completeness",
-    "retrocession_cgp","entry_fee_max","alpha_3y"
-  ]);
+  // Une seule liste, celle de screenerParams : la copie d'ici devait être tenue à la main.
+  const VALID_SORT = new Set<string>(SORTABLE_COLUMNS);
   const safeSort = VALID_SORT.has(sortBy) ? sortBy : "data_completeness";
 
   // ── Classement demandé par une phrase : on ne classe que ce qu'on sait ──────

@@ -63,6 +63,23 @@ describe("carte Risque", () => {
 });
 
 describe("carte Frais", () => {
+  // Régression : une ancienneté inconnue valait 0 an et masquait volatilité, perte
+  // max. et Sharpe à 3 ans, alors que le bandeau, lui, laisse passer l'inconnu.
+  it("ancienneté inconnue : garde les millésimes 3 ans, comme le bandeau", () => {
+    const { container } = render(
+      <RisqueCard fund={fonds({ risk_score: 4, volatility_3y: 12.1, sharpe_3y: 1.43, track_record_years: null })} />,
+    );
+    expect(container.textContent).toContain("Volatilité 3A");
+    expect(container.textContent).toContain("Sharpe 3A");
+  });
+
+  it("fonds de moins de 3 ans : pas de millésime 3 ans", () => {
+    const { container } = render(
+      <RisqueCard fund={fonds({ risk_score: 4, volatility_3y: 12.1, track_record_years: 1.5 })} />,
+    );
+    expect(container.textContent).not.toContain("Volatilité 3A");
+  });
+
   it("disparaît quand seuls les frais courants sont connus", () => {
     // Ils sont au bandeau : la carte n'aurait qu'à les répéter.
     const { container } = render(<FeesCard fund={fonds({ ongoing_charges: 0.002 })} />);

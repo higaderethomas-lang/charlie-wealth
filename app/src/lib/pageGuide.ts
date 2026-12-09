@@ -77,6 +77,75 @@ const GUIDES: { prefixes: string[]; guide: PageGuide }[] = [
     },
   },
   {
+    prefixes: ["/contrats/comparer"],
+    guide: {
+      title: "Comparer des contrats",
+      intro: "Deux à quatre contrats en regard : frais, fonds euros, solidité de l'assureur et qualité de l'univers.",
+      sections: [
+        {
+          heading: "Sur cette page",
+          items: [
+            "La meilleure valeur de chaque ligne chiffrée passe en vert : frais les plus bas, taux servi, solvabilité ou Sharpe médian les plus hauts.",
+            "Le nombre d'unités de compte communes dit si un arbitrage d'un contrat à l'autre garde les mêmes supports.",
+            "Les cinq meilleurs Sharpe en actions de chaque contrat, pour juger l'univers sur ce qui pèse dans une allocation.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    prefixes: ["/contrats/"],
+    guide: {
+      title: "Fiche contrat",
+      intro: "Un contrat d'assurance et tout son univers d'unités de compte, jugé sur la performance, la volatilité et le Sharpe.",
+      sections: [
+        {
+          heading: "Sur cette page",
+          items: [
+            "Les conditions du contrat (frais d'entrée, de gestion, d'arbitrage, fonds euros) et la solidité de l'assureur (Solvabilité II, notation).",
+            "La carte risque et rendement : chaque support placé par sa volatilité et sa performance annualisée à 3 ans, coupée par les médianes du contrat.",
+            "Les meilleurs Sharpe par classe d'actifs : un Sharpe se compare au sein d'une même classe.",
+            "Le tableau complet des supports, trié par Sharpe, triable sur chaque colonne.",
+          ],
+        },
+        {
+          heading: "Comment l'utiliser",
+          items: [
+            "Filtrez par classe d'actifs pour ne lire que les actions ou que les obligations du contrat.",
+            "Cliquez un point de la carte ou une ligne pour ouvrir la fiche du fonds.",
+            "« Rechercher dans cet univers » ouvre la recherche de fonds limitée aux supports de ce contrat.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    prefixes: ["/contrats"],
+    guide: {
+      title: "Contrats",
+      intro:
+        "Les contrats d'assurance vie, de capitalisation et PER de votre base, comparés sur leurs frais et sur la qualité de leurs unités de compte.",
+      sections: [
+        {
+          heading: "Sur cette page",
+          items: [
+            "Une zone de demande : « un PER à moins de 0,6 % de frais de gestion », « une assurance vie luxembourgeoise classée par Sharpe ».",
+            "Pour chaque contrat : nombre de supports, frais de gestion et d'entrée, taux du fonds euros, et les médianes à 3 ans de son univers (performance, volatilité, Sharpe).",
+            "Une médiane n'est donnée qu'à partir de 10 supports notés : en dessous, elle ne résume rien.",
+          ],
+        },
+        {
+          heading: "Comment l'utiliser",
+          items: [
+            "Filtrez par enveloppe ou sur le Luxembourg, puis triez sur le critère qui compte pour le client.",
+            "Cochez deux ou trois contrats pour les comparer côte à côte.",
+            "Ouvrez un contrat pour voir son univers complet et ses meilleurs supports.",
+          ],
+        },
+      ],
+    },
+  },
+  {
     prefixes: ["/partenaires"],
     guide: {
       title: "Partenaires",
@@ -293,23 +362,23 @@ const GUIDES: { prefixes: string[]; guide: PageGuide }[] = [
 const HOME_GUIDE: PageGuide = {
   title: "Charlie",
   intro:
-    "Cinq onglets, un même geste : décrivez le dossier en une phrase, ou réglez les blocs à la main, et Charlie ouvre l'écran de résultats.",
+    "Cinq onglets pour le travail du CGP : trouver le support, choisir le contrat, bâtir l'allocation, diagnostiquer l'existant, retrouver le dossier.",
   sections: [
     {
       heading: "Les onglets",
       items: [
-        "Recherche : le support qui convient, parmi tout l'univers.",
+        "Recherche : les fonds de votre base, avec performance, volatilité et Sharpe à 3 ans.",
+        "Contrats : les contrats de vos assureurs, leurs frais, leur fonds euros et la qualité de leurs unités de compte.",
         "Portefeuille : l'allocation, à partir d'un profil client.",
-        "Simulateurs : chiffrer avant de proposer, et diagnostiquer un portefeuille existant.",
-        "Frais : ce que le contrat coûte au client et ce qu'il rapporte au cabinet.",
-        "Partenaires : les assureurs, leurs contrats et ce qu'ils référencent.",
+        "Analyse de l'existant : le diagnostic d'un portefeuille à partir du relevé du client.",
+        "Dossiers : les dossiers clients enregistrés sur ce poste.",
       ],
     },
     {
       heading: "Comment l'utiliser",
       items: [
-        "Sur chaque onglet, la zone de texte suffit : elle remplit les réglages et lance dans la foulée.",
-        "Mon cabinet, en pied de rail, retient vos partenaires et vos rétrocessions, réutilisés partout.",
+        "Sur chaque onglet, la zone de texte suffit : décrivez ce que vous cherchez en une phrase.",
+        "Réglages, en pied de rail, accueille le dépôt de vos fonds, la clé IA et la sauvegarde.",
       ],
     },
   ],

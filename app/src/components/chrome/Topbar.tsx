@@ -21,6 +21,7 @@ function breadcrumb(pathname: string): { label: string; href: string }[] {
 // dans le contenu de la page. Seule la fiche fonds garde le wordmark « Charlie ».
 const TAB_TITLES: { prefix: string; title: string }[] = [
   { prefix: "/recherche", title: "Recherche" },
+  { prefix: "/contrats", title: "Contrats" },
   { prefix: "/portefeuille", title: "Portefeuille" },
   { prefix: "/reglages", title: "Réglages" },
   { prefix: "/dossiers", title: "Dossiers" },

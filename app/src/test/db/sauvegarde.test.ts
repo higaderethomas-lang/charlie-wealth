@@ -84,7 +84,7 @@ describe("sauvegarde des données", () => {
       version: 1,
       fonds: [],
       parametres: [],
-      navigateur: { charlie_cabinet_settings: "{}", charlie_tour_v11_done: "1", autre_site: "x", charlie_n: 3 },
+      navigateur: { charlie_cabinet_settings: "{}", charlie_tour_v12_done: "1", autre_site: "x", charlie_n: 3 },
     });
     expect(s.navigateur).toEqual({ charlie_cabinet_settings: "{}" });
   });
@@ -147,12 +147,12 @@ describe("données du navigateur", () => {
   }
   it("lit les clés de l'outil, et les remplace à la restauration", async () => {
     const { lireNavigateur, ecrireNavigateur } = await import("@/lib/sauvegardeNavigateur");
-    const s = stockage({ charlie_cabinet_settings: "A", charlie_tour_v11_done: "1", autre: "x", charlie_vieux: "v" });
+    const s = stockage({ charlie_cabinet_settings: "A", charlie_tour_v12_done: "1", autre: "x", charlie_vieux: "v" });
     expect(lireNavigateur(s)).toEqual({ charlie_cabinet_settings: "A", charlie_vieux: "v" });
     ecrireNavigateur(s, { charlie_cabinet_settings: "B", autre: "pirate" });
     expect(lireNavigateur(s)).toEqual({ charlie_cabinet_settings: "B" });
     expect(s.getItem("autre")).toBe("x");
-    expect(s.getItem("charlie_tour_v11_done")).toBe("1");
+    expect(s.getItem("charlie_tour_v12_done")).toBe("1");
   });
 });
 

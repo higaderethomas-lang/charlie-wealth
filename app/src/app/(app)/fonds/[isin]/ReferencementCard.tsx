@@ -1,5 +1,7 @@
 import type { FundDetailHF, FundContractTerms } from "@/lib/types";
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { cheminContrat } from "@/lib/contrats/libelles";
 
 // Frais contrat en pourcentage direct (0.65 = 0,65 %) → format 2 décimales, sans ×100.
 function fmtPct(v: number | null | undefined): string | null {
@@ -81,7 +83,13 @@ export function ReferencementCard({ fund }: { fund: FundDetailHF }) {
                             className="flex items-baseline justify-between gap-2 px-1.5 py-1 -mx-1.5"
                           >
                             <span className="text-caption text-muted truncate">
-                              {c}
+                              {/* Le contrat mène à sa fiche : frais, assureur, et l'univers où ce fonds se compare. */}
+                              <Link
+                                href={cheminContrat(`${r.company}::${c}`)}
+                                className="hover:text-accent hover:underline underline-offset-2 transition-colors"
+                              >
+                                {c}
+                              </Link>
                               {min != null && (
                                 <span className="ml-1 text-ink-2 font-medium">· dès {fmtEur(min)}</span>
                               )}

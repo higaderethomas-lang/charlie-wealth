@@ -6,7 +6,7 @@ import { ChevronRight, ArrowUp, ArrowDown } from "@/components/ui/icons";
 import { SfdrBadge, SriBadge } from "@/components/ui/Badge";
 import { InsurerChips } from "@/components/screener/InsurerChips";
 import { useSelection, type SelectedFund } from "@/components/SelectionProvider";
-import { pct, fmtFees, fmtAumShort, decodeHtml, ongoingChargeShort, isPropertyVehicle } from "@/lib/format";
+import { pct, fmtFees, fmtAumShort, fmtSharpe, decodeHtml, ongoingChargeShort, isPropertyVehicle } from "@/lib/format";
 import type { Fund } from "@/lib/types";
 
 // Payload de sélection/comparaison, partagé entre la carte mobile et le tableau desktop.
@@ -94,6 +94,9 @@ function SortTh({
 
 export function FundTable({ funds, onRowClick, activeFundIsin, sortBy, sortDir, onSort }: FundTableProps) {
   const { toggle, isSelected } = useSelection();
+  // L'alpha n'existe que pour les fonds rattachés à un indice : sur beaucoup de pages,
+  // la colonne n'affichait que des tirets.
+  const avecAlpha = funds.some((f) => f.alpha_3y != null);
 
   return (
     <>
@@ -149,6 +152,12 @@ export function FundTable({ funds, onRowClick, activeFundIsin, sortBy, sortDir, 
             <span className={`font-mono text-label font-medium ${
               f.performance_3y == null ? "text-muted" : f.performance_3y >= 0 ? "text-ok" : "text-danger"
             }`}>3A {pct(f.performance_3y, true)}</span>
+            {f.volatility_3y != null && (
+              <span className="font-mono text-label text-muted">Vol {pct(f.volatility_3y)}</span>
+            )}
+            {f.sharpe_3y != null && (
+              <span className="font-mono text-label text-ink-2">Sharpe {fmtSharpe(f.sharpe_3y)}</span>
+            )}
             {f.aum_eur != null && (
               <span className="font-mono text-label text-muted">{fmtAumShort(f.aum_eur)}</span>
             )}
@@ -179,8 +188,10 @@ export function FundTable({ funds, onRowClick, activeFundIsin, sortBy, sortDir, 
             <SortTh field="ongoing_charges" label="TER" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
             <SortTh field="performance_1y" label="Perf 1A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
             <SortTh field="performance_3y" label="Perf 3A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
-            <SortTh field="alpha_3y" label="Alpha 3A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
-            <SortTh field="volatility_1y" label="Vol 1A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+            {/* Le trio du CGP : performance, volatilité et Sharpe sur la même période. */}
+            <SortTh field="volatility_3y" label="Vol 3A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+            <SortTh field="sharpe_3y" label="Sharpe 3A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+            {avecAlpha && <SortTh field="alpha_3y" label="Alpha 3A" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />}
             <SortTh field="aum_eur" label="Encours" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
             <th className="px-3 py-3 text-caption uppercase tracking-widest text-muted font-semibold whitespace-nowrap">Enveloppes</th>
             <th className="w-8 whitespace-nowrap" />
@@ -256,8 +267,15 @@ export function FundTable({ funds, onRowClick, activeFundIsin, sortBy, sortDir, 
                 }`}>
                   {pct(f.performance_3y, true)}
                 </td>
-                {/* Alpha 3 ans vs indice de référence : > 0 = surperformance nette. */}
-                <td
+                <td className="px-3 py-3 text-right font-mono text-ink-2 whitespace-nowrap">
+                  {pct(f.volatility_3y)}
+                </td>
+                <td className="px-3 py-3 text-right font-mono text-ink font-medium whitespace-nowrap">
+                  {fmtSharpe(f.sharpe_3y)}
+                </td>
+                {/* Alpha 3 ans vs indice de référence : > 0 = surperformance nette.
+                    Colonne retirée quand aucun fonds de la page n'en a (cf. design.md). */}
+                {avecAlpha && <td
                   className={`px-3 py-3 text-right font-mono font-medium whitespace-nowrap ${
                     f.alpha_3y == null ? "text-muted-2" :
                     f.alpha_3y >= 0 ? "text-ok" : "text-danger"
@@ -265,10 +283,7 @@ export function FundTable({ funds, onRowClick, activeFundIsin, sortBy, sortDir, 
                   title={f.benchmark_index ? `vs ${f.benchmark_index}${f.benchmark_is_category ? " (catégorie)" : ""}` : undefined}
                 >
                   {f.alpha_3y == null ? "-" : pct(f.alpha_3y, true)}
-                </td>
-                <td className="px-3 py-3 text-right font-mono text-ink-2 whitespace-nowrap">
-                  {pct(f.volatility_1y)}
-                </td>
+                </td>}
 
                 <td className="px-3 py-3 text-right font-mono text-ink-2 whitespace-nowrap text-label">
                   {fmtAumShort(f.aum_eur)}
