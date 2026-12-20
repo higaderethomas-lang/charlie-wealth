@@ -231,3 +231,55 @@ export async function classerCategories(
   }
   return out;
 }
+
+const NB_LIGNES_COLONNE_ISIN = 5;
+
+const OUTIL_COLONNE_ISIN = {
+  name: "designer_colonne_isin",
+  description: "Désigne la colonne qui contient les codes ISIN des fonds.",
+  input_schema: {
+    type: "object",
+    properties: {
+      colonne: {
+        type: ["integer", "null"],
+        description: "Index (à partir de 0) de la colonne des ISIN, ou null s'il n'y en a pas.",
+      },
+    },
+    required: ["colonne"],
+  },
+};
+
+/**
+ * Liste d'UC d'un assureur dont aucune colonne ne se reconnaît d'elle-même : l'IA désigne
+ * la colonne des ISIN. Seuls les en-têtes et 5 lignes partent ; null si elle n'en voit pas.
+ */
+export async function designerColonneIsin(t: Tableau, client: ClientMessages): Promise<number | null> {
+  const echantillon = t.lignes.slice(0, NB_LIGNES_COLONNE_ISIN);
+  const table = [t.entetes.map((e, i) => `${i}: ${e}`), ...echantillon]
+    .map((l) => l.map(celluleCompacte).join(" | "))
+    .join("\n");
+  const entree = await appeler(
+    client,
+    {
+      model: EXTRACTION_MODEL,
+      max_tokens: 200,
+      system:
+        "Tu aides un conseiller en gestion de patrimoine à lire la liste des unités de compte d'un contrat d'assurance vie. Désigne la colonne qui contient les codes ISIN (12 caractères, deux lettres puis neuf caractères et un chiffre).",
+      tools: [OUTIL_COLONNE_ISIN],
+      tool_choice: { type: "tool", name: OUTIL_COLONNE_ISIN.name },
+      messages: [
+        {
+          role: "user",
+          content: `En-têtes numérotés et ${echantillon.length} lignes d'exemple (séparateur « | ») :\n${table}`,
+        },
+      ],
+    },
+    "colonne ISIN",
+  );
+  const colonne = (entree as { colonne?: unknown } | null)?.colonne;
+  if (colonne === null) return null;
+  if (typeof colonne !== "number" || !Number.isInteger(colonne) || colonne < 0 || colonne >= t.entetes.length) {
+    throw new ErreurIa("reponse_invalide", "colonne d'ISIN hors du tableau.");
+  }
+  return colonne;
+}
