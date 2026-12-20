@@ -10,7 +10,7 @@ import {
   type AllocationResult,
 } from "./optimizer";
 import { toFundInputs, canonicalAssetClass, type FundRow } from "./allocationInput";
-import { SPEC_GEO_ZONES } from "./portfolioSpec";
+import { SPEC_GEO_ZONES, libelleUnivers } from "./portfolioSpec";
 import {
   buildPresentation,
   PROFILS_MIF,
@@ -1059,7 +1059,7 @@ export async function optimizeContract(
     }
   } else if (Object.keys(qualityWeak).length > 0 || droppedByDrawdown > 0) {
     qualityNotes.push(
-      "Ce contrat n'offre pas assez de supports établis (ancienneté, encours) pour diversifier : le portefeuille est construit sur l'univers complet.",
+      "Ce contrat n'offre pas assez de supports établis (ancienneté, encours) pour diversifier : le portefeuille est construit sur tous les supports du contrat.",
     );
   }
 
@@ -1124,7 +1124,7 @@ export async function optimizeContract(
       filtered = bare;
       geoActive = false;
       filterWarnings.push(
-        "Préférences du profil trop restrictives sur ce contrat : portefeuille calculé sur l'univers complet (exclusions maintenues).",
+        "Préférences du profil trop restrictives sur ce contrat : portefeuille calculé sur tous les supports du contrat (exclusions maintenues).",
       );
     } else {
       return {
@@ -1244,15 +1244,7 @@ export async function optimizeContract(
   // le contrat quand il n'y en a qu'un, sinon ce qui décrit honnêtement le
   // périmètre. Annoncer un seul contrat pour une allocation puisée dans trois
   // serait faux.
-  const contractName = useContract
-    ? contracts.length === 1
-      ? (contracts[0].split("::")[1] ?? contracts[0])
-      : `${contracts.length} contrats`
-    : useInsurer
-      ? insurers.length === 1
-        ? insurers[0]
-        : `${insurers.length} assureurs`
-      : "Univers libre";
+  const contractName = libelleUnivers(useContract ? contracts : [], useInsurer ? insurers : []);
   const presentation = buildPresentation(allocation, {
     contractName,
     universeSize: inputs.length + dropped,

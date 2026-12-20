@@ -374,6 +374,22 @@ export function resolveContractNames(
 // de la même fiche (`/recherche/resultat?contracts=`) : une clé « Assureur::Contrat »,
 // plusieurs séparées par « ; ».
 
+/**
+ * Libellé du périmètre, tel qu'il figure sur le document remis au client : le contrat
+ * et son assureur quand il n'y en a qu'un, sinon ce qui décrit honnêtement le
+ * périmètre (annoncer un seul contrat pour une allocation puisée dans trois serait faux).
+ */
+export function libelleUnivers(contracts: string[], insurers: string[]): string {
+  if (contracts.length === 1) {
+    const [assureur, contrat] = contracts[0].split("::");
+    return contrat ? `${contrat} (${assureur})` : contracts[0];
+  }
+  if (contracts.length > 1) return `${contracts.length} contrats`;
+  if (insurers.length === 1) return insurers[0];
+  if (insurers.length > 1) return `${insurers.length} assureurs`;
+  return "Univers libre";
+}
+
 /** Adresse de l'atelier Portefeuille, univers restreint à ce contrat. */
 export function construireDansContratHref(key: string): string {
   return `/portefeuille?${new URLSearchParams({ contracts: key })}`;

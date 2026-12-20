@@ -19,6 +19,7 @@ import { BlocListeUc } from "@/components/gamme/BlocListeUc";
 import { AjouterALaGamme } from "@/components/gamme/AjouterALaGamme";
 import { LIBELLE_ENVELOPPE } from "@/lib/contrats/demande";
 import { cheminRechercheContrat, libelleClasse } from "@/lib/contrats/libelles";
+import { construireDansContratHref } from "@/lib/portfolioSpec";
 import {
   SENS_TRI,
   classesPresentes,
@@ -310,6 +311,9 @@ export function FicheContratVue({ c, gamme = null }: { c: FicheContrat; gamme?: 
       <section className="mt-10">
         <SectionLabel>Aller plus loin</SectionLabel>
         <div className="flex flex-wrap gap-2">
+          <Link href={construireDansContratHref(gamme?.cle ?? c.key)} className={chipClass(true)}>
+            Construire un portefeuille dans ce contrat
+          </Link>
           <Link href={cheminRechercheContrat(c.key)} className={chipClass(false)}>
             Rechercher dans cet univers
           </Link>

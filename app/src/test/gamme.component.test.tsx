@@ -170,3 +170,12 @@ describe("Gamme produit", () => {
     expect(screen.getByRole("button", { name: "L'ajouter" })).toBeInTheDocument();
   });
 });
+
+describe("Ma gamme : construire dans un contrat", () => {
+  it("chaque contrat de la gamme mène à l'atelier Portefeuille, restreint à ce contrat", () => {
+    render(<ContratsAtelier lignes={LIGNES} gamme={GAMME} propositions={PROPOSITIONS} />);
+    const g = GAMME[0];
+    const lien = screen.getByRole("link", { name: `Construire un portefeuille dans ${g.contrat}` });
+    expect(lien).toHaveAttribute("href", `/portefeuille?${new URLSearchParams({ contracts: g.cle })}`);
+  });
+});

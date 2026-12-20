@@ -56,6 +56,9 @@ import {
   withCabinetDocument,
 } from "@/lib/cabinetPolicy";
 import { useCabinet } from "@/components/CabinetProvider";
+import { perimetreParDefaut } from "@/lib/gamme/perimetre";
+import { libelleUnivers } from "@/lib/portfolioSpec";
+import type { ContratGamme } from "@/lib/gamme/donnees";
 import { useBrand } from "@/components/BrandProvider";
 import {
   STUDIO_SNAPSHOT_KEY,
@@ -273,6 +276,27 @@ function useStudioState() {
   // nom du cabinet → pré-rempli.
   const { cabinet } = useCabinet();
   const { branding } = useBrand();
+  // Gamme produit du cabinet (base locale) : les contrats qu'il distribue. Sans
+  // contrat choisi, c'est dans cette gamme que le portefeuille se construit.
+  const [gamme, setGamme] = useState<ContratGamme[]>([]);
+  useEffect(() => {
+    let vivant = true;
+    fetch("/api/gamme")
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((j: { data?: ContratGamme[] }) => {
+        if (vivant) setGamme(j.data ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  // Un contrat dont la liste déposée n'a encore aucune UC dans les données
+  // n'apporte rien au calcul : on ne le compte pas dans le périmètre par défaut.
+  const gammeCles = useMemo(
+    () => gamme.filter((g) => !g.listeFichier || g.ucTrouvees > 0).map((g) => g.cle),
+    [gamme],
+  );
   // Le nom du cabinet (saisi une seule fois, sur la marque) amorce l'auteur du
   // rapport, sans jamais écraser une saisie du conseiller (garde `a.trim()`).
   // Réactif : reflète en direct un changement de nom. On n'impose PLUS de
@@ -419,10 +443,9 @@ function useStudioState() {
     // à chaque dossier ; il lui reste à en choisir un autre quand il le veut.
     const spBrut = overrides?.spec ?? spec;
     const sp = (() => {
-      if (spBrut.contracts.length > 0 || spBrut.insurers.length > 0) return spBrut;
-      const scope = cabinetScope(cabinet);
-      if (scope.contracts.length === 0 && scope.insurers.length === 0) return spBrut;
-      return { ...spBrut, insurers: scope.insurers, contracts: scope.contracts };
+      const p = perimetreParDefaut(spBrut, cabinetScope(cabinet), gammeCles);
+      if (p.origine === "choix" || p.origine === "base") return spBrut;
+      return { ...spBrut, insurers: p.insurers, contracts: p.contracts };
     })();
 
     // Sans profil de risque, `profileToConstraints` applique le niveau médian
@@ -508,15 +531,9 @@ function useStudioState() {
     // seul, sinon ce qui décrit le périmètre sans mentir. En ligne, la
     // présentation API pose son propre libellé (« Univers libre » en mode libre).
     const contractName =
-      sp.contracts.length === 1
-        ? (sp.contracts[0].split("::")[1] ?? sp.contracts[0])
-        : sp.contracts.length > 1
-          ? `${sp.contracts.length} contrats`
-          : sp.insurers.length === 1
-            ? sp.insurers[0]
-            : sp.insurers.length > 1
-              ? `${sp.insurers.length} assureurs`
-              : "Univers d'exemple";
+      sp.contracts.length > 0 || sp.insurers.length > 0
+        ? libelleUnivers(sp.contracts, sp.insurers)
+        : "Univers d'exemple";
     const profileLabel = p.risk_profile ? RISK_LABEL[p.risk_profile] : undefined;
 
     // Construit la query d'optimisation ; les poches réutilisent le même
@@ -872,7 +889,7 @@ function useStudioState() {
     setBusy(false);
     setHasGenerated(true);
     return true;
-  }, [profile, spec, excluded, included, advisor, cabinet, convention, unreferencedIsins, aiVerify]);
+  }, [profile, spec, excluded, included, advisor, cabinet, convention, unreferencedIsins, aiVerify, gammeCles]);
 
   // Restauration du portefeuille mis en cache, une seule fois au montage. On
   // rejoue l'instantané (résultat + réglages) puis on aligne `lastSigRef` sur la
@@ -1362,6 +1379,9 @@ function useStudioState() {
     spec, setSpec, resetSpec, resetAll, hasWork, advisor, setAdvisor,
     /** Contrat unique du périmètre, ou vide (multi-contrats / univers libre). */
     contract, cabinet, effectiveSri, profileSriCap,
+    /** Gamme produit du cabinet, et périmètre retenu quand aucun contrat n'est choisi. */
+    gamme,
+    perimetre: perimetreParDefaut(spec, cabinetScope(cabinet), gammeCles).origine,
     /** Politique d'univers du cabinet, en clair. L'atelier la MONTRE : une
      *  contrainte que le conseiller n'a pas posée sur cet écran doit dire d'où
      *  elle vient, sinon il cherche le curseur qui l'a produite. */

@@ -170,6 +170,10 @@ export function normaliserTypeProduit(texte: string): string {
     scpi: "scpi",
     "fonds euros": "fonds_euros",
     "fonds en euros": "fonds_euros",
+    "support en euro": "fonds_euros",
+    "support en euros": "fonds_euros",
+    "supports en euro": "fonds_euros",
+    "supports en euros": "fonds_euros",
     fcpr: "fcpr",
     fcpi: "fcpi",
     fip: "fip",
@@ -204,6 +208,12 @@ export function deriverChamps(
   return fonds.map((f) => {
     const out: FondsDerive = { ...f };
     if (typeof out.product_type === "string") out.product_type = normaliserTypeProduit(out.product_type);
+    // Un fonds euros l'est par son type, quelle que soit sa catégorie : sans cette
+    // classe, le moteur d'allocation ne le trouve pas et redistribue sa part.
+    if (out.product_type === "fonds_euros") {
+      out.asset_class_broad ??= CLASSES_ACTIFS.fondsEuros;
+      out.category_normalized ??= CATEGORIES.fondsEuros;
+    }
     if (typeof f.category === "string" && f.category.trim() !== "") {
       const c = classement(f.category);
       if (out.asset_class_broad === undefined && c.asset_class_broad) out.asset_class_broad = c.asset_class_broad;

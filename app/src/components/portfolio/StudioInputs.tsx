@@ -15,6 +15,7 @@ import { useUniverseOptions } from "@/components/portfolio/UniversePicker";
 import { usePortfolioStudio } from "@/components/portfolio/PortfolioStudioContext";
 import { LienDeposerFonds } from "@/components/screener/BaseVideEtat";
 import { BASE_VIDE_PORTEFEUILLE } from "@/lib/baseVide";
+import { ChoixContrat } from "@/components/portfolio/ChoixContrat";
 import { capitalize, decodeHtml } from "@/lib/format";
 import {
   contractShortLabel,
@@ -40,7 +41,7 @@ import {
 export function StudioInputs() {
   const router = useRouter();
   const {
-    spec, setSpec, resetSpec, resetAll, hasWork, cabinet, cabinetPolicy, profile,
+    spec, setSpec, resetSpec, resetAll, hasWork, cabinet, cabinetPolicy, profile, gamme, perimetre,
     included, setIncluded, includeFund, unreferencedIsins, source, linesIsins,
     onProfileChange, profilePatch,
     brief, setBrief, briefBusy, briefError, briefNotice, runBrief,
@@ -299,6 +300,21 @@ export function StudioInputs() {
         </div>
       }
     >
+        {/* Contrat : dans quoi on construit. Premier choix de l'atelier. */}
+        <Card className="px-5 py-5">
+          <ChoixContrat
+            gamme={gamme}
+            choisis={spec.contracts}
+            perimetre={perimetre}
+            onChange={(cles) =>
+              setSpec({
+                contracts: cles,
+                insurers: [...new Set(cles.map((k) => k.split("::")[0] ?? "").filter(Boolean))],
+              })
+            }
+          />
+        </Card>
+
         {/* Profil client — pour qui on construit. */}
         <Card className="px-5 py-5">
           <BlockHeader title="Profil client">{construire("le profil client")}</BlockHeader>
@@ -324,8 +340,8 @@ export function StudioInputs() {
             spec={spec}
             setSpec={setSpec}
             universe={universe}
-            cabinetInsurers={cabinet.insurers}
-            cabinetKeys={cabinetKeys}
+            cabinetInsurers={[...new Set([...cabinet.insurers, ...gamme.map((g) => g.assureur)])]}
+            cabinetKeys={new Set([...cabinetKeys, ...gamme.map((g) => g.cle)])}
             preferredKeys={preferredKeys}
             cabinetPolicy={cabinetPolicy}
             included={included}

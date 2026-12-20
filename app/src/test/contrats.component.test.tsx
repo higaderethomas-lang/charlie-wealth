@@ -192,6 +192,15 @@ describe("fiche contrat", () => {
     expect(screen.getByText("Conditions relevées le 31/12/2025")).toBeInTheDocument();
   });
 
+  it("propose de construire un portefeuille dans ce contrat", () => {
+    const c = fiche();
+    render(<FicheContratVue c={c} />);
+    expect(screen.getByRole("link", { name: "Construire un portefeuille dans ce contrat" })).toHaveAttribute(
+      "href",
+      `/portefeuille?${new URLSearchParams({ contracts: c.key })}`,
+    );
+  });
+
   it("contrat sans conditions connues : le dit", () => {
     render(<FicheContratVue c={fiche({ fraisEntree: null, fraisGestionUc: null, fondsEurosTaux: null, termesAu: null })} />);
     expect(screen.getByText("Conditions du contrat non renseignées dans votre base.")).toBeInTheDocument();

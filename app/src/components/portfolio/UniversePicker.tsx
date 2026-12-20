@@ -26,6 +26,33 @@ interface ContractOption {
   funds?: number;
 }
 
+interface ContratListe extends ContractOption {
+  variants?: { contract: string; key: string }[];
+}
+
+/**
+ * La liste des contrats regroupe ceux dont l'univers d'UC est identique sous un
+ * représentant ; ses variantes sont à part. Le conseiller, lui, choisit le contrat
+ * de son client (« PER Assurance Retraite », pas le représentant du groupe) : chaque
+ * variante redevient une entrée, avec le nombre de fonds du groupe.
+ */
+export function aplatirContrats(liste: ContratListe[]): ContractOption[] {
+  const out: ContractOption[] = [];
+  const vus = new Set<string>();
+  for (const { variants, ...c } of liste) {
+    if (!vus.has(c.key)) {
+      vus.add(c.key);
+      out.push(c);
+    }
+    for (const v of variants ?? []) {
+      if (vus.has(v.key)) continue;
+      vus.add(v.key);
+      out.push({ key: v.key, company: c.company, contract: v.contract, funds: c.funds });
+    }
+  }
+  return out;
+}
+
 export interface UniverseOptions {
   insurers: InsurerOption[];
   contracts: ContractOption[];
@@ -59,10 +86,10 @@ export function useUniverseOptions(): UniverseOptions {
       fetch("/api/screener/insurers").then((r) => (r.ok ? r.json() : Promise.reject(new Error("http")))),
       fetch("/api/screener/contracts").then((r) => (r.ok ? r.json() : Promise.reject(new Error("http")))),
     ])
-      .then(([i, c]: [{ data?: InsurerOption[] }, { data?: ContractOption[] }]) => {
+      .then(([i, c]: [{ data?: InsurerOption[] }, { data?: ContratListe[] }]) => {
         if (!mounted.current) return;
         setInsurers(i.data ?? []);
-        setContracts(c.data ?? []);
+        setContracts(aplatirContrats(c.data ?? []));
         setStatus("ready");
       })
       .catch(() => {

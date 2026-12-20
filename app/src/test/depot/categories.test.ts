@@ -56,6 +56,16 @@ describe("deriverChamps", () => {
     const [f] = deriverChamps([{ isin: fakeIsin("FR", 2) }], classerParRegles);
     expect(f).toEqual({ isin: fakeIsin("FR", 2) });
   });
+  it("un support en euro est un fonds euros, classe d'actifs comprise", () => {
+    expect(normaliserTypeProduit("Support en euro")).toBe("fonds_euros");
+    expect(normaliserTypeProduit("Supports en euros")).toBe("fonds_euros");
+    const [f] = deriverChamps([{ ...base, product_type: "Support en euro" }], classerParRegles);
+    expect(f).toMatchObject({
+      product_type: "fonds_euros",
+      asset_class_broad: CLASSES_ACTIFS.fondsEuros,
+      category_normalized: CATEGORIES.fondsEuros,
+    });
+  });
   it("normalise le type de produit CHARLIE en code de la base", () => {
     expect(normaliserTypeProduit("Fonds")).toBe("opcvm");
     expect(normaliserTypeProduit("ETF")).toBe("etf");
