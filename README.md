@@ -39,8 +39,15 @@ Fonctionnalités :
 - **Trouver le bon support** : filtres multicritères, tri, recherche en langage
   naturel, fiche détaillée de chaque fonds. Chaque fonds porte sa performance, sa
   volatilité et son ratio de Sharpe à 3 ans, triables d'un clic.
+- **Composer sa gamme produit** : l'onglet « Gamme produit » rassemble les
+  assureurs et les contrats que vous distribuez. Ajoutez un contrat depuis le
+  catalogue ou la liste des contrats connus, puis déposez la liste d'UC remise par
+  l'assureur (Excel ou CSV) : elle remplace celle du catalogue pour ce contrat, et
+  les UC absentes de vos données sont signalées. Des pastilles filtrent par
+  assureur, et la Recherche propose « Ma gamme » pour ne voir que les fonds de vos
+  contrats. La gamme reste sur votre ordinateur.
 - **Choisir le bon contrat** : les contrats d'assurance vie, de capitalisation et
-  PER de vos assureurs, comparés sur leurs frais, leur fonds euros, la solidité de
+  PER du catalogue, comparés sur leurs frais, leur fonds euros, la solidité de
   l'assureur (Solvabilité II, notation) et la qualité de leur univers d'unités de
   compte (médianes de performance, de volatilité et de Sharpe à 3 ans). Chaque
   contrat a sa fiche, avec la carte risque et rendement de ses supports et les

@@ -125,7 +125,8 @@ call "%USERPROFILE%\charlie-wealth\Lancer Charlie.bat"
   2. Facultatif : renseigner une clé IA (Anthropic, OpenAI ou Mistral) pour les
      demandes en langage libre et la lecture des documents clients.
 - **Onglets** : Recherche (les fonds, avec performance, volatilité et Sharpe à
-  3 ans), Contrats (les contrats des assureurs, leurs frais, leur fonds euros et la
+  3 ans), Gamme produit (vos assureurs et vos contrats, la liste d'UC de chaque
+  contrat, et le catalogue des contrats avec leurs frais, leur fonds euros et la
   qualité de leurs unités de compte), Portefeuille, Analyse de l'existant,
   Dossiers.
 - **Mises à jour** : automatiques à chaque lancement (installation par git).
