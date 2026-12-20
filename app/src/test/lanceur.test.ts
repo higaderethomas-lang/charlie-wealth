@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { besoinConstruction, besoinInstallation, empreinte, empreinteCode, historiqueReecrit, modeLancement } from "../../../lancer.mjs";
+import { besoinConstruction, besoinInstallation, empreinte, empreinteCode, estCharlie, historiqueReecrit, modeLancement } from "../../../lancer.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "charlie-lanceur-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -78,5 +78,17 @@ describe("historiqueReecrit", () => {
   });
   it("rien en local : pas de réécriture", () => {
     expect(historiqueReecrit([], ["Thomas 1700000001"])).toBe(false);
+  });
+});
+
+describe("estCharlie", () => {
+  it("reconnaît la sonde de Charlie Wealth, même dégradée", () => {
+    expect(estCharlie({ app: "charlie-wealth", status: "ok" })).toBe(true);
+    expect(estCharlie({ app: "charlie-wealth", status: "error" })).toBe(true);
+  });
+  it("un autre logiciel sur le même port n'est pas Charlie", () => {
+    expect(estCharlie({ status: "ok" })).toBe(false);
+    expect(estCharlie(null)).toBe(false);
+    expect(estCharlie("<html>")).toBe(false);
   });
 });

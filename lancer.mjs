@@ -131,12 +131,19 @@ export function modeLancement(argv = process.argv.slice(2)) {
   return argv.includes("--preparer") ? "preparer" : "lancer";
 }
 
-async function repond() {
+/** La réponse de la sonde vient-elle de Charlie Wealth (et pas d'un autre logiciel) ? */
+export function estCharlie(corps) {
+  return !!corps && typeof corps === "object" && corps.app === "charlie-wealth";
+}
+
+/** Qui répond à l'adresse de l'outil : "charlie", "autre" (un autre logiciel occupe le port) ou null. */
+async function quiRepond() {
   try {
-    await fetch(`${ADRESSE}/api/health`, { signal: AbortSignal.timeout(3000) });
-    return true;
+    const r = await fetch(`${ADRESSE}/api/health`, { signal: AbortSignal.timeout(3000) });
+    const corps = await r.json().catch(() => null);
+    return estCharlie(corps) ? "charlie" : "autre";
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -160,10 +167,18 @@ async function main() {
     dire("Charlie Wealth est installé et prêt à démarrer.");
     return;
   }
-  if (await repond()) {
+  const present = await quiRepond();
+  if (present === "charlie") {
     dire("Charlie Wealth tourne déjà : ouverture du navigateur.");
     ouvrirNavigateur();
     return;
+  }
+  if (present === "autre") {
+    dire(
+      "Un autre logiciel utilise déjà l'adresse de Charlie Wealth (port 3000). " +
+        "Fermez-le, ou redémarrez l'ordinateur, puis relancez Charlie.",
+    );
+    process.exit(1);
   }
   mettreAJour();
   installer();
@@ -179,7 +194,7 @@ async function main() {
 
   // Le premier lancement crée la base (une quinzaine de secondes) : on attend qu'il réponde.
   for (let i = 0; i < 180; i++) {
-    if (await repond()) {
+    if ((await quiRepond()) === "charlie") {
       dire(`Charlie Wealth est prêt : ${ADRESSE}`);
       ouvrirNavigateur();
       return;

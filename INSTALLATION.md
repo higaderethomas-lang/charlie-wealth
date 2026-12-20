@@ -120,8 +120,9 @@ call "%USERPROFILE%\charlie-wealth\Lancer Charlie.bat"
   « Lancer Charlie » dans le dossier). Garder la fenêtre noire ouverte : la fermer
   arrête l'outil. Il s'ouvre à l'adresse <http://127.0.0.1:3000>.
 - **Premiers pas**, dans l'onglet Réglages (icône en bas à gauche) :
-  1. Déposer l'export des fonds (CHARLIE, format CSV Complet), ou charger les
-     fonds de démonstration pour essayer.
+  1. Déposer le fichier de données fonds fourni par CHARLIE (ou un export de son
+     propre outil de données fonds), ou charger les fonds de démonstration pour
+     essayer.
   2. Facultatif : renseigner une clé IA (Anthropic, OpenAI ou Mistral) pour les
      demandes en langage libre et la lecture des documents clients.
 - **Onglets** : Recherche (les fonds, avec performance, volatilité et Sharpe à

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // GET /api/health
 // Sonde de disponibilité, et RIEN D'AUTRE.
 //
-// Réponse : { status: "ok" | "degraded" | "error" }
+// Réponse : { app: "charlie-wealth", status: "ok" | "degraded" | "error" }
 //
 // Cette route publiait jusqu'au 1ᵉʳ août 2026 l'inventaire complet de la base
 // (49 842 fonds, répartition par type, complétude moyenne, dates de dernier
@@ -25,11 +25,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   if (!freshness) {
     // La forme { status } est conservée — c'est elle que lit un moniteur externe.
-    return NextResponse.json({ status: "error" }, { status: 500 });
+    return NextResponse.json({ app: "charlie-wealth", status: "error" }, { status: 500 });
   }
 
   return NextResponse.json(
-    { status: freshness.status },
+    // `app` : le lanceur s'en sert pour ne pas confondre l'outil avec un autre logiciel
+    // installé sur le même port.
+    { app: "charlie-wealth", status: freshness.status },
     {
       // La RPC `get_data_freshness` agrège les 49 842 fonds en un seul balayage :
       // ~100 ms à chaud, mais 4 à 6 s quand les pages ne sont plus en cache côté
