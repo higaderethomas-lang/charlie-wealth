@@ -76,6 +76,32 @@ function construire() {
   return true;
 }
 
+/**
+ * Les commits présents seulement sur cet ordinateur ont-ils tous été republiés dans la
+ * version en ligne (même auteur, même date ; une réécriture garde les deux et change le
+ * reste) ? C'est la trace d'un historique réécrit : la mise à jour peut alors reprendre
+ * la version en ligne sans rien perdre.
+ */
+export function historiqueReecrit(locaux, distants) {
+  if (locaux.length === 0) return false;
+  const connus = new Set(distants);
+  return locaux.every((m) => connus.has(m));
+}
+
+const lignesGit = (args) => {
+  const r = spawnSync("git", args, { cwd: RACINE, encoding: "utf8", shell: WINDOWS });
+  return r.status === 0 ? r.stdout.split("\n").filter(Boolean) : null;
+};
+
+/** Après un échec de `git pull --ff-only` : reprend la version en ligne si l'historique a été réécrit. */
+function reprendreHistoriqueReecrit() {
+  if (spawnSync("git", ["fetch", "--quiet"], { cwd: RACINE, stdio: "inherit", shell: WINDOWS }).status !== 0) return false;
+  const locaux = lignesGit(["log", "--format=%an %at", "@{u}..HEAD"]);
+  const distants = lignesGit(["log", "--format=%an %at", "@{u}"]);
+  if (!locaux || !distants || !historiqueReecrit(locaux, distants)) return false;
+  return spawnSync("git", ["reset", "--hard", "--quiet", "@{u}"], { cwd: RACINE, stdio: "inherit", shell: WINDOWS }).status === 0;
+}
+
 function mettreAJour() {
   if (!existsSync(join(RACINE, ".git"))) return;
   if (spawnSync("git", ["--version"], { stdio: "ignore", shell: WINDOWS }).status !== 0) return;
@@ -86,7 +112,7 @@ function mettreAJour() {
     return;
   }
   const r = spawnSync("git", ["pull", "--ff-only", "--quiet"], { cwd: RACINE, stdio: "inherit", shell: WINDOWS });
-  if (r.status !== 0) dire("Mise à jour impossible pour l'instant (connexion ?). La version installée démarre.");
+  if (r.status !== 0 && !reprendreHistoriqueReecrit()) dire("Mise à jour impossible pour l'instant (connexion ?). La version installée démarre.");
 }
 
 function installer() {

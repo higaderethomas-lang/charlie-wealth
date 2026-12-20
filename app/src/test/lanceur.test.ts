@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { besoinConstruction, besoinInstallation, empreinte, empreinteCode, modeLancement } from "../../../lancer.mjs";
+import { besoinConstruction, besoinInstallation, empreinte, empreinteCode, historiqueReecrit, modeLancement } from "../../../lancer.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "charlie-lanceur-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -66,5 +66,17 @@ describe("lanceur : préparer sans démarrer, pour une installation par un assis
   it("sans option : le parcours complet, démarrage compris", () => {
     expect(modeLancement([])).toBe("lancer");
     expect(modeLancement(["--autre"])).toBe("lancer");
+  });
+});
+
+describe("historiqueReecrit", () => {
+  it("reconnaît des commits locaux tous republiés sous d'autres empreintes", () => {
+    expect(historiqueReecrit(["Thomas 1700000001", "Thomas 1700000002"], ["Thomas 1700000002", "Thomas 1700000001", "Thomas 1700000000"])).toBe(true);
+  });
+  it("garde un commit fait sur cet ordinateur", () => {
+    expect(historiqueReecrit(["Thomas 1700000001", "Fred 1700009999"], ["Thomas 1700000001"])).toBe(false);
+  });
+  it("rien en local : pas de réécriture", () => {
+    expect(historiqueReecrit([], ["Thomas 1700000001"])).toBe(false);
   });
 });

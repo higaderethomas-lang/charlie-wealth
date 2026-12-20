@@ -96,7 +96,7 @@ describe("écran Réglages", () => {
     expect(screen.getByRole("heading", { name: "Mes fonds" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Intelligence artificielle" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Ma base" })).toBeInTheDocument();
-    expect(screen.getByText("Obtenir l'export dans CHARLIE")).toBeInTheDocument();
+    expect(screen.getByText("Obtenir l'export depuis votre outil de données fonds")).toBeInTheDocument();
     expect(screen.queryByText("Sélectionnez-les tous.")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Afficher" }));
     expect(screen.getByText("Sélectionnez-les tous.")).toBeInTheDocument();

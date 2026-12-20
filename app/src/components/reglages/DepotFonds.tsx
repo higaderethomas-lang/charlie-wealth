@@ -7,10 +7,10 @@ import { Btn } from "@/components/ui/Btn";
 import { Upload } from "@/components/ui/icons";
 import { ApercuDepot, phraseResultat, type ReponseDepot, type ResultatDepot } from "@/components/reglages/ApercuDepot";
 
-const ETAPES_CHARLIE = [
-  "Recherchez les fonds à reprendre (par exemple les supports d'un contrat).",
+const ETAPES_EXPORT = [
+  "Dans votre outil de données fonds, recherchez les fonds à reprendre (par exemple les supports d'un contrat).",
   "Sélectionnez-les tous.",
-  "Exportez au format CSV Complet.",
+  "Exportez-les en CSV ou en Excel, avec le plus de colonnes possible.",
 ];
 
 /** « Mes fonds » : dépôt d'un export, aperçu, validation. */
@@ -86,7 +86,7 @@ export function DepotFonds({ onEcrit }: { onEcrit: () => void }) {
               Déposer un fichier
             </Btn>
             <p className="text-meta text-muted" role={envoi ? "status" : undefined}>
-              {envoi ? "Lecture du fichier…" : "CSV ou Excel exporté de CHARLIE ou d'un autre outil."}
+              {envoi ? "Lecture du fichier…" : "CSV ou Excel exporté de votre outil de données fonds."}
             </p>
           </div>
           <input
@@ -116,14 +116,14 @@ export function DepotFonds({ onEcrit }: { onEcrit: () => void }) {
       {!depot && (
         <div>
           <div className="flex items-center justify-between gap-4">
-            <p className="text-body text-ink-2">Obtenir l&apos;export dans CHARLIE</p>
+            <p className="text-body text-ink-2">Obtenir l&apos;export depuis votre outil de données fonds</p>
             <Btn variant="ghost" size="sm" aria-expanded={guide} onClick={() => setGuide((g) => !g)}>
               {guide ? "Masquer" : "Afficher"}
             </Btn>
           </div>
           {guide && (
             <ol className="mt-2 list-decimal pl-5 space-y-1 text-meta text-ink-2">
-              {ETAPES_CHARLIE.map((e) => (
+              {ETAPES_EXPORT.map((e) => (
                 <li key={e}>{e}</li>
               ))}
             </ol>

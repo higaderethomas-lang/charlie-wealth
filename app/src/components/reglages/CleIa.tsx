@@ -19,7 +19,7 @@ type EtatCle = {
 // portefeuille (api/portfolio/brief). Les routes DICI et relevés n'ont pas
 // d'écran qui les appelle : on ne les annonce pas.
 const FACULTATIF =
-  "Facultatif. Sans clé, tout fonctionne sauf la lecture des documents du client et les demandes en langage libre (recherche et portefeuille). Un fichier de fonds dans un autre format que CHARLIE est alors lu d'après les noms de ses colonnes, à vérifier.";
+  "Facultatif. Sans clé, tout fonctionne sauf la lecture des documents du client et les demandes en langage libre (recherche et portefeuille). Un fichier de fonds dans un format non reconnu est alors lu d'après les noms de ses colonnes, à vérifier.";
 const FOURNISSEURS = "Clé Anthropic, OpenAI ou Mistral. Le fournisseur est reconnu automatiquement.";
 // Argument de confidentialité pour les documents clients (RGPD) : Mistral AI est
 // une société française qui traite les données en Europe.
