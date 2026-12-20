@@ -58,6 +58,21 @@ bonne. La liste de l'assureur fait foi ; le catalogue public n'est qu'un point d
 8. Les statistiques des contrats (nombre de supports, médianes de Sharpe, perf, vol) et la
    fiche contrat suivent la liste effective.
 
+9. **Référentiel de contrats.** Le fichier fourni par l'utilisateur
+   (`contrats-_2026-12-20.xlsx`, 1 197 contrats, colonnes Contrat, Assureur, Confiance
+   [sûr, probable, inconnu], Source, Note) est livré dans le dépôt, accord donné par
+   l'utilisateur le 2026-12-20. Il ne contient aucun ISIN. Il nourrit le choix « Ajouter un
+   contrat » :
+   - on choisit un assureur, puis un contrat de cet assureur, dans des listes (avec
+     recherche dans la liste), sans saisie libre obligatoire ;
+   - la liste proposée réunit les contrats du catalogue public et ceux du référentiel
+     (confiance « sûr » ou « probable »), sans doublon (comparaison sans casse, accents ni
+     espaces) ; un contrat « probable » porte la mention « assureur à confirmer » ;
+   - les 514 contrats sans assureur ne sont pas proposés ; la saisie à la main reste
+     possible ;
+   - un contrat du référentiel absent du catalogue arrive dans la gamme « En attente de la
+     liste de l'assureur » (origine `referentiel`).
+
 ## Non-objectifs
 
 - Les conventions de rétrocession par contrat (`lib/cabinet.ts`, stockage navigateur) : pas
@@ -117,7 +132,7 @@ CREATE TABLE gamme_contrats (
   cle          text PRIMARY KEY,          -- « Assureur::Contrat », même clé que partout
   assureur     text NOT NULL,
   contrat      text NOT NULL,
-  origine      text NOT NULL CHECK (origine IN ('catalogue','manuel')),
+  origine      text NOT NULL CHECK (origine IN ('catalogue','referentiel','manuel')),
   liste_fichier text,                     -- nom du fichier déposé, null = liste du catalogue
   liste_le     timestamptz,               -- date du dépôt
   ajoute_le    timestamptz NOT NULL DEFAULT now()
@@ -128,6 +143,13 @@ CREATE TABLE gamme_supports (
   PRIMARY KEY (cle, isin)
 );
 ```
+
+Référentiel : table `gamme_referentiel_contrats (contrat text, assureur text,
+confiance text, source text, note text)` créée par la migration 005 et remplie par
+`db/migrations/006_gamme_referentiel_contrats.tsv.gz` (conversion fidèle du fichier xlsx,
+les 1 197 lignes, première ligne = noms de colonnes). Ce fichier est une MIGRATION et non un
+seed : `applySchema` joue les seeds avant les migrations, la table n'existerait pas
+encore. Les bases déjà installées le reçoivent au prochain démarrage.
 
 Vue `eligibilite_effective (isin, company_name, contract_name)` :
 - lignes de `investissement_av_lux_eligibility` dont la clé n'a PAS de liste déposée ;
