@@ -275,6 +275,8 @@ export function FilterFamilies({
   const [managerOptions, setManagerOptions] = useState<{ company: string; funds: number }[]>([]);
   const [contractOptions, setContractOptions] =
     useState<{ company: string; contract: string; key: string; funds: number }[]>([]);
+  // La gamme du cabinet (onglet Gamme produit) : ses contrats passent en tête.
+  const [gamme, setGamme] = useState<{ cle: string }[]>([]);
   useEffect(() => {
     let cancelled = false;
     const load = <T,>(url: string, set: (v: T[]) => void) =>
@@ -285,6 +287,7 @@ export function FilterFamilies({
     load("/api/screener/insurers", setInsurerOptions);
     load("/api/screener/managers", setManagerOptions);
     load("/api/screener/contracts", setContractOptions);
+    load("/api/gamme", setGamme);
     return () => { cancelled = true; };
   }, []);
 
@@ -303,8 +306,21 @@ export function FilterFamilies({
   const partnerSuggest = insurerOpts.filter((o) => partnerSet.has(normalizeName(o.value)));
 
   // Contrats d'un assureur sélectionné, en sous-choix (aperçu + « voir plus »).
+  const clesGamme = gamme.map((g) => g.cle);
+  const setGammeCles = new Set(clesGamme);
+  const choisis = f.contracts ?? [];
+  const gammeChoisie = clesGamme.length > 0 && clesGamme.every((k) => choisis.includes(k));
+  function basculerGamme() {
+    const reste = choisis.filter((k) => !setGammeCles.has(k));
+    set("contracts", gammeChoisie ? reste : [...reste, ...clesGamme]);
+  }
+
   function contractsFor(company: string) {
-    const contracts = contractOptions.filter((c) => c.company === company);
+    const deLAssureur = contractOptions.filter((c) => c.company === company);
+    const contracts = [
+      ...deLAssureur.filter((c) => setGammeCles.has(c.key)),
+      ...deLAssureur.filter((c) => !setGammeCles.has(c.key)),
+    ];
     if (contracts.length === 0) return null;
     const showAll = showAllContracts[company];
     const shown = showAll ? contracts : contracts.slice(0, CONTRACTS_PREVIEW);
@@ -313,7 +329,7 @@ export function FilterFamilies({
         {shown.map((c) => (
           <SfdrPill
             key={c.key}
-            label={`${c.contract} (${c.funds})`}
+            label={`${c.contract} (${c.funds})${setGammeCles.has(c.key) ? " · Ma gamme" : ""}`}
             active={(f.contracts ?? []).includes(c.key)}
             onToggle={() => set("contracts", toggleArr(f.contracts, c.key))}
           />
@@ -761,8 +777,13 @@ export function FilterFamilies({
 
           {/* Référencement : assureur au typeahead (partenaires proposés d'emblée),
               contrats en sous-choix sous l'assureur sélectionné. */}
-          {insurerOpts.length > 0 && (
+          {(insurerOpts.length > 0 || clesGamme.length > 0) && (
             <Section title="Référencement (assureur / contrat)">
+              {clesGamme.length > 0 && (
+                <div className="flex gap-2 flex-wrap mb-3">
+                  <SfdrPill label="Ma gamme" active={gammeChoisie} onToggle={basculerGamme} />
+                </div>
+              )}
               <EntityMultiSelect
                 placeholder="Rechercher un assureur…"
                 options={insurerOpts}
