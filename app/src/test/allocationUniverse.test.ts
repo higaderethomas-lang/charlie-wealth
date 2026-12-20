@@ -25,9 +25,20 @@ let calls: Call[] = [];
 let byScope: Record<string, { isin: string; data_completeness: number }[]> = {};
 let failScope: string | null = null;
 
+let termes: Record<string, unknown>[] = [];
+let tablesLues: string[] = [];
+
 vi.mock("@/lib/db", () => ({
   db: {
-    from: () => {
+    from: (table: string) => {
+      tablesLues.push(table);
+      if (table === "investissement_av_contract_terms") {
+        const t: Record<string, unknown> = {
+          select: () => t,
+          in: () => Promise.resolve({ data: termes, error: null }),
+        };
+        return t;
+      }
       const call: Call = { column: "", scope: [], limit: 0, free: true };
       const builder: Record<string, unknown> = {
         select: () => builder,
@@ -69,6 +80,8 @@ vi.mock("@/lib/db", () => ({
 const { fetchUniverse } = await import("@/lib/allocationService");
 
 beforeEach(() => {
+  termes = [];
+  tablesLues = [];
   calls = [];
   byScope = {};
   failScope = null;
@@ -269,5 +282,33 @@ describe("fetchUniverse — l'univers libre reçoit les mêmes tranches", () => 
       classTargets: { actions: 50, immobilier: 50 },
     });
     expect("rows" in out && out.rows).toHaveLength(1);
+  });
+});
+
+
+describe("fetchUniverse : le fonds euros du contrat", () => {
+  const TERME = { key: "A::1", fonds_euros_nom: "Euro A", fonds_euros_taux_pct: 2.5, confidence: "curated", as_of: "2026-01-01" };
+
+  it("ajoute le fonds euros d'après les conditions quand l'univers du contrat n'en a pas", async () => {
+    byScope["A::1"] = [{ isin: "FR1", data_completeness: 90 }];
+    termes = [TERME];
+    const r = await fetchUniverse(["A::1"], [], []);
+    if ("error" in r) throw new Error("inattendu");
+    const euros = (r.rows as { isin: string; product_type?: string }[]).filter((x) => x.product_type === "fonds_euros");
+    expect(euros).toHaveLength(1);
+    expect(euros[0].isin).toMatch(/^FE_/);
+  });
+
+  it("un fonds euros déjà référencé dans le contrat suffit : rien n'est ajouté", async () => {
+    byScope["A::1"] = [{ isin: "FR1", data_completeness: 90, product_type: "fonds_euros" } as never];
+    termes = [TERME];
+    const r = await fetchUniverse(["A::1"], [], []);
+    if ("error" in r) throw new Error("inattendu");
+    expect((r.rows as { isin: string }[]).map((x) => x.isin)).toEqual(["FR1"]);
+  });
+
+  it("univers libre : pas de conditions lues", async () => {
+    await fetchUniverse([], [], []);
+    expect(tablesLues).not.toContain("investissement_av_contract_terms");
   });
 });

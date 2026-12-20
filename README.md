@@ -46,6 +46,10 @@ Fonctionnalités :
   les UC absentes de vos données sont signalées. Des pastilles filtrent par
   assureur, et la Recherche propose « Ma gamme » pour ne voir que les fonds de vos
   contrats. La gamme reste sur votre ordinateur.
+- **Construire dans un contrat** : le Portefeuille commence par le choix du
+  contrat (ou « Construire un portefeuille dans ce contrat » depuis sa fiche).
+  L'allocation ne prend que les UC du contrat, et son fonds euros, repris de ses
+  conditions (nom et taux servi). Le rapport nomme le contrat et l'assureur.
 - **Choisir le bon contrat** : les contrats d'assurance vie, de capitalisation et
   PER du catalogue, comparés sur leurs frais, leur fonds euros, la solidité de
   l'assureur (Solvabilité II, notation) et la qualité de leur univers d'unités de

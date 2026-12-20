@@ -11,6 +11,7 @@ import { sfdrShort } from "@/lib/sustainability";
 import type { AllocationPresentation } from "@/lib/allocationRationale";
 import type { AllocationLine } from "@/lib/optimizer";
 import { ScrollX } from "@/components/ui/ScrollX";
+import { estFondsEurosContrat } from "@/lib/fondsEurosContrat";
 
 // Restitution détaillée d'une allocation — la synthèse (donut, métriques, jauge
 // SRI) et la répartition par classe vivent désormais dans PortfolioSummary /
@@ -201,13 +202,18 @@ export function AllocationReport({
                       le libellé de sa poche, la hiérarchie se lit sans filet. */}
                   <td className="py-2 pl-4 pr-2">
                     <span className="flex items-center gap-2 min-w-0">
-                      <Link
-                        href={`/fonds/${l.isin}`}
-                        className="text-ink-2 hover:text-ink hover:underline underline-offset-2 transition-colors truncate"
-                        title={`Voir la fiche de ${l.name}`}
-                      >
-                        {l.name}
-                      </Link>
+                      {estFondsEurosContrat(l.isin) ? (
+                        // Fonds euros du contrat, d'après ses conditions : pas de fiche fonds.
+                        <span className="text-ink-2 truncate">{l.name}</span>
+                      ) : (
+                        <Link
+                          href={`/fonds/${l.isin}`}
+                          className="text-ink-2 hover:text-ink hover:underline underline-offset-2 transition-colors truncate"
+                          title={`Voir la fiche de ${l.name}`}
+                        >
+                          {l.name}
+                        </Link>
+                      )}
                       {l.exclusionsUnverified && (
                         <span
                           className="text-warn shrink-0"
@@ -218,7 +224,7 @@ export function AllocationReport({
                       )}
                     </span>
                   </td>
-                  <td className="py-2 pr-2 font-mono text-label text-muted">{l.isin}</td>
+                  <td className="py-2 pr-2 font-mono text-label text-muted">{estFondsEurosContrat(l.isin) ? "-" : l.isin}</td>
                   <td className="py-2 pr-2 text-right text-ink font-semibold tabular-nums">
                     {onWeightChange ? (
                       <WeightCell

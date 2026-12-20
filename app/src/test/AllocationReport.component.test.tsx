@@ -255,4 +255,15 @@ describe("AllocationReport — poids éditable", () => {
     fireEvent.blur(champAxa);
     expect(poches()).toEqual(["Obligations / Crédit", "Actions", "Monétaire"]);
   });
+
+  it("fonds euros du contrat : pas de lien vers une fiche, pas de code affiché comme un ISIN", () => {
+    const avecEuro = buildPresentation(
+      { ...RESULT, lines: [...RESULT.lines, line({ isin: "FE_1ABC", name: "Euro Plus (ACM Vie)", assetClass: "fonds_euros", weight: 20 })] },
+      { contractName: "Options Vie (ACM Vie)", universeSize: 300 },
+    );
+    render(<AllocationReport presentation={avecEuro} />);
+    const nom = screen.getByText("Euro Plus (ACM Vie)");
+    expect(nom.closest("a")).toBeNull();
+    expect(screen.queryByText("FE_1ABC")).toBeNull();
+  });
 });

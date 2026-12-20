@@ -12,6 +12,7 @@ import {
   type TableCol, type Cell,
 } from "./pptx/chrome";
 import { showsSection } from "./cabinetPolicy";
+import { estFondsEurosContrat } from "./fondsEurosContrat";
 
 // Deck PowerPoint remis au client, généré dans le navigateur. Direction
 // artistique de la charte Charlie (module lib/pptx) : papier uni, titres serif,
@@ -318,7 +319,7 @@ export function buildAllocationDeck(p: AllocationPresentation, logo?: string, ac
           color: C.ink,
           bold: true,
         },
-        { text: l.isin, color: C.muted },
+        { text: estFondsEurosContrat(l.isin) ? "-" : l.isin, color: C.muted },
         { text: pct(l.weight), color: C.clay, bold: true },
         ...(hasSri ? [{ text: l.sri == null ? NC : String(l.sri) }] : []),
         { text: sfdrText(l.sfdr) },

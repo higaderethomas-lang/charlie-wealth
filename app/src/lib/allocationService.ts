@@ -11,6 +11,7 @@ import {
 } from "./optimizer";
 import { toFundInputs, canonicalAssetClass, type FundRow } from "./allocationInput";
 import { SPEC_GEO_ZONES, libelleUnivers } from "./portfolioSpec";
+import { fondsEurosDesContrats, type TermesEuro } from "./fondsEurosContrat";
 import {
   buildPresentation,
   PROFILS_MIF,
@@ -659,7 +660,26 @@ export async function fetchUniverse(
       ((b as { data_completeness: number | null }).data_completeness ?? -1) -
       ((a as { data_completeness: number | null }).data_completeness ?? -1),
   );
+  // Fonds euros du contrat : les données déposées ne le rattachent pas aux contrats
+  // (code interne, pas d'ISIN). Sans lui, la part de fonds euros du profil serait
+  // redistribuée. On l'ajoute d'après les conditions du contrat (nom, taux servi).
+  if (useContract && !rows.some((r) => (r as { product_type?: string | null }).product_type === "fonds_euros")) {
+    rows.push(...(await fondsEurosDuPerimetre(contracts)));
+  }
   return { rows: avecImposes(rows, sup) };
+}
+
+/** Fonds euros des contrats retenus, d'après leurs conditions. Une erreur ne bloque rien. */
+async function fondsEurosDuPerimetre(contracts: string[]): Promise<unknown[]> {
+  try {
+    const { data } = await db
+      .from("investissement_av_contract_terms")
+      .select("key, fonds_euros_nom, fonds_euros_taux_pct, fonds_euros_annee, confidence, as_of")
+      .in("key", contracts);
+    return fondsEurosDesContrats((data ?? []) as TermesEuro[], contracts);
+  } catch {
+    return [];
+  }
 }
 
 /**
