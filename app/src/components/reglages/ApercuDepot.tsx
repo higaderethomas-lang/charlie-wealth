@@ -25,13 +25,14 @@ export type ReponseDepot = {
   correspondance: Correspondance;
   colonnesIgnorees: string[];
   exemples: FondsConverti[];
-  bilan: { lus: number; nouveaux: number; dejaEnBase: number; ecartes: Record<string, number> };
+  /** absents : fonds de la base que ce fichier ne cite pas (hors démonstration). */
+  bilan: { lus: number; nouveaux: number; dejaEnBase: number; absents?: number; ecartes: Record<string, number> };
   alertes: AlerteUnite[];
   entetes: string[];
   dateDonnees: string | null;
 };
 
-export type ResultatDepot = { ajoutes: number; misAJour: number };
+export type ResultatDepot = { ajoutes: number; misAJour: number; retires?: number; ucGammeIntrouvables?: number };
 
 /** Lignes du fichier écartées, par motif. `valeur_hors_bornes` vise une case, pas une ligne. */
 const MOTIFS: Record<Exclude<Ecart["motif"], "valeur_hors_bornes">, string> = {
@@ -54,8 +55,14 @@ export function sourceParDefaut(champ: ChampCible): SourceUnite {
   return def.type;
 }
 
-export function phraseResultat({ ajoutes, misAJour }: ResultatDepot): string {
-  return `${accord(ajoutes, "fonds ajouté", "fonds ajoutés")}, ${nf.format(misAJour)} mis à jour.`;
+export function phraseResultat({ ajoutes, misAJour, retires = 0, ucGammeIntrouvables = 0 }: ResultatDepot): string {
+  const fonds = `${accord(ajoutes, "fonds ajouté", "fonds ajoutés")}, ${nf.format(misAJour)} mis à jour${
+    retires > 0 ? `, ${accord(retires, "retiré", "retirés")}` : ""
+  }.`;
+  if (ucGammeIntrouvables === 0) return fonds;
+  return `${fonds} ${nf.format(ucGammeIntrouvables)} UC de vos listes d'assureur ${
+    ucGammeIntrouvables > 1 ? "ne sont pas" : "n'est pas"
+  } dans ce fichier.`;
 }
 
 function valeurExemple(ligne: LigneCorrespondance, v: FondsConverti[keyof FondsConverti] | undefined): string {
@@ -113,6 +120,9 @@ export function ApercuDepot({
   // Format non reconnu : unités et forme des performances sont réglables partout.
   const reglable = depot.origine !== "charlie";
 
+  const [retirerAbsents, setRetirerAbsents] = useState(false);
+  const nbAbsents = depot.bilan.absents ?? 0;
+
   async function valider() {
     setEnvoi(true);
     setErreur(null);
@@ -120,7 +130,11 @@ export function ApercuDepot({
       const res = await fetch("/api/reglages/depot/valider", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jeton: depot.jeton, correspondance: { ...depot.correspondance, lignes } }),
+        body: JSON.stringify({
+          jeton: depot.jeton,
+          correspondance: { ...depot.correspondance, lignes },
+          ...(retirerAbsents ? { retirerAbsents: true } : {}),
+        }),
       });
       const corps = await res.json().catch(() => null);
       if (res.ok) return onValide(corps as ResultatDepot);
@@ -267,6 +281,20 @@ export function ApercuDepot({
         <p role="alert" className="text-meta text-danger">
           {erreur}
         </p>
+      )}
+
+      {nbAbsents > 0 && (
+        <label className="flex items-start gap-2 text-meta text-ink-2">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={retirerAbsents}
+            onChange={(e) => setRetirerAbsents(e.target.checked)}
+          />
+          <span>
+            Retirer de votre base les {accord(nbAbsents, "fonds absent", "fonds absents")} de ce fichier (fichier complet du mois)
+          </span>
+        </label>
       )}
 
       <div className="flex flex-wrap gap-3">

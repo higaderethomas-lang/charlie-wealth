@@ -6,7 +6,7 @@ import { createPg, applySchema } from "@/lib/db/engine";
 import { createDb } from "@/lib/db/query";
 import { ecrireParametre, lireParametre } from "@/lib/parametres";
 import { fakeIsin } from "@/test/fixtures/fakeFunds";
-import { ecrireFonds, etatBase, reinitialiserFonds } from "@/lib/depot/ecriture";
+import { ecrireFonds, etatBase, fondsAbsents, reinitialiserFonds, ucGammeIntrouvables } from "@/lib/depot/ecriture";
 import type { FondsConverti } from "@/lib/depot/conversion";
 
 let pg: PGlite;
@@ -35,7 +35,7 @@ const un = async (i: string) =>
 describe("ecrireFonds", () => {
   it("écrit 3 fonds et rend l'état", async () => {
     const r = await ecrireFonds(pg, trois(), META);
-    expect(r).toEqual({ ajoutes: 3, misAJour: 0 });
+    expect(r).toEqual({ ajoutes: 3, misAJour: 0, retires: 0 });
     const etat = await etatBase(pg);
     expect(etat.nbFonds).toBe(3);
     expect(etat.dernierDepot?.nomFichier).toBe("export.csv");
@@ -48,7 +48,7 @@ describe("ecrireFonds", () => {
   it("ne remplace jamais une valeur existante par une valeur absente", async () => {
     await ecrireFonds(pg, [{ isin: isin(1), name: "A", ongoing_charges: 0.015 }], META);
     const r = await ecrireFonds(pg, [{ isin: isin(1), name: "A", performance_1y: 5 }], META);
-    expect(r).toEqual({ ajoutes: 0, misAJour: 1 });
+    expect(r).toEqual({ ajoutes: 0, misAJour: 1, retires: 0 });
     const f = await un(isin(1));
     expect(Number(f.ongoing_charges)).toBe(0.015);
     expect(Number(f.performance_1y)).toBe(5);
@@ -60,7 +60,7 @@ describe("ecrireFonds", () => {
   it("met à jour un fonds existant écrit sans nom, y compris deux fois dans le même lot", async () => {
     await ecrireFonds(pg, [{ isin: isin(1), name: "A", ter: 0.01 }], META);
     const r = await ecrireFonds(pg, [{ isin: isin(1), performance_1y: 7 }, { isin: isin(1), sharpe_1y: 1.2 }], META);
-    expect(r).toEqual({ ajoutes: 0, misAJour: 2 });
+    expect(r).toEqual({ ajoutes: 0, misAJour: 2, retires: 0 });
     const f = await un(isin(1));
     expect(f.name).toBe("A");
     expect(Number(f.ter)).toBe(0.01);
@@ -149,4 +149,33 @@ describe("volume", () => {
     expect(r.ajoutes).toBe(3000);
     expect(ms).toBeLessThan(30_000);
   }, 120_000);
+});
+
+describe("dépôt du mois : fonds absents et listes d'assureur", () => {
+  it("compte les fonds de la base absents du fichier, hors démonstration", async () => {
+    await ecrireFonds(pg, trois(), META);
+    await ecrireFonds(pg, [{ isin: isin(9), name: "Démo" }], { ...META, source: "demo" }, { noterDepot: false });
+    expect(await fondsAbsents(pg, [isin(1)])).toBe(2);
+  });
+  it("retire sur demande les fonds absents du nouveau fichier, jamais ceux de démonstration", async () => {
+    await ecrireFonds(pg, trois(), META);
+    await ecrireFonds(pg, [{ isin: isin(9), name: "Démo" }], { ...META, source: "demo" }, { noterDepot: false });
+    const r = await ecrireFonds(pg, [{ isin: isin(1), performance_1y: 4 }], META, { retirerAbsents: true });
+    expect(r).toMatchObject({ misAJour: 1, retires: 2 });
+    const restants = (await pg.query<{ isin: string }>("SELECT isin FROM investissement_funds ORDER BY isin")).rows.map((x) => x.isin);
+    expect(restants).toEqual([isin(1), isin(9)].sort());
+  });
+  it("sans la demande, rien n'est retiré", async () => {
+    await ecrireFonds(pg, trois(), META);
+    const r = await ecrireFonds(pg, [{ isin: isin(1), performance_1y: 4 }], META);
+    expect(r.retires).toBe(0);
+    expect((await pg.query("SELECT 1 FROM investissement_funds")).rows).toHaveLength(3);
+  });
+  it("compte les UC des listes d'assureur toujours absentes des données", async () => {
+    await ecrireFonds(pg, trois(), META);
+    await pg.query("INSERT INTO gamme_contrats (cle, assureur, contrat, origine, liste_fichier, liste_le) VALUES ('A::C', 'A', 'C', 'manuel', 'l.xlsx', now())");
+    await pg.query("INSERT INTO gamme_supports (cle, isin) VALUES ('A::C', $1), ('A::C', $2)", [isin(1), isin(42)]);
+    expect(await ucGammeIntrouvables(pg)).toBe(1);
+    await pg.query("DELETE FROM gamme_contrats");
+  });
 });

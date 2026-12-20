@@ -85,6 +85,26 @@ describe("/api/reglages", () => {
     expect(base.dernierDepot.nomFichier).toBe("export.csv");
   });
 
+  it("fichier du mois : l'aperçu compte les fonds absents, la validation les retire sur demande", async () => {
+    await pg.query("INSERT INTO investissement_funds (isin, name, data_source) VALUES ('FR0000000018', 'Ancien fonds', 'charlie')");
+    const apercu = await (await deposer(post("/depot", formulaire(fichierCharlie())))).json();
+    expect(apercu.bilan.absents).toBe(1);
+    const v = await valider(
+      json("/depot/valider", "POST", { jeton: apercu.jeton, correspondance: apercu.correspondance, retirerAbsents: true }),
+    );
+    const res = await v.json();
+    expect(res).toMatchObject({ ajoutes: 4, retires: 1, ucGammeIntrouvables: 0 });
+    expect((await pg.query("SELECT 1 FROM investissement_funds WHERE isin = 'FR0000000018'")).rows).toHaveLength(0);
+  });
+
+  it("sans la case cochée, les fonds absents restent", async () => {
+    await pg.query("INSERT INTO investissement_funds (isin, name, data_source) VALUES ('FR0000000018', 'Ancien fonds', 'charlie')");
+    const apercu = await (await deposer(post("/depot", formulaire(fichierCharlie())))).json();
+    const res = await (await valider(json("/depot/valider", "POST", { jeton: apercu.jeton, correspondance: apercu.correspondance }))).json();
+    expect(res.retires).toBe(0);
+    expect((await pg.query("SELECT 1 FROM investissement_funds WHERE isin = 'FR0000000018'")).rows).toHaveLength(1);
+  });
+
   it("format inconnu sans clé IA : lu d'après les noms de colonnes, puis validé par le CGP", async () => {
     const csv = [
       "Fund name;ISIN code;Currency;Ongoing charges;1Y return;Management company",

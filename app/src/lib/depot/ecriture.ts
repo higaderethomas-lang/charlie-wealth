@@ -28,9 +28,13 @@ export async function ecrireFonds(
   pg: PGlite,
   fonds: FondsDerive[],
   meta: { source: "charlie" | "import" | "demo"; nomFichier: string; dateDonnees: string | null },
-  /** false : ne pas noter l'écriture comme dernier dépôt (fonds de démonstration). */
-  opts: { noterDepot?: boolean } = {},
-): Promise<{ ajoutes: number; misAJour: number }> {
+  /**
+   * noterDepot false : ne pas noter l'écriture comme dernier dépôt (fonds de démonstration).
+   * retirerAbsents : le fichier est complet (le fichier du mois) ; les fonds déposés
+   * qui n'y figurent plus sont retirés de la base, dans la même transaction.
+   */
+  opts: { noterDepot?: boolean; retirerAbsents?: boolean } = {},
+): Promise<{ ajoutes: number; misAJour: number; retires: number }> {
   // Validation avant toute écriture.
   for (const f of fonds) {
     for (const k of Object.keys(f)) {
@@ -42,6 +46,7 @@ export async function ecrireFonds(
   const le = new Date().toISOString();
   let ajoutes = 0;
   let misAJour = 0;
+  let retires = 0;
 
   await pg.transaction(async (tx) => {
     const isins = [...new Set(fonds.map((f) => f.isin))];
@@ -99,6 +104,14 @@ export async function ecrireFonds(
         params,
       );
     }
+
+    if (opts.retirerAbsents) {
+      const res = await tx.query(
+        "DELETE FROM investissement_funds WHERE NOT (isin = ANY($1::text[])) AND data_source IS DISTINCT FROM 'demo'",
+        [[...vus]],
+      );
+      retires = res.affectedRows ?? 0;
+    }
   });
 
   // Après la transaction : si elle a échoué, on n'arrive pas ici et dernier_depot reste intact.
@@ -107,7 +120,28 @@ export async function ecrireFonds(
     const depot: DernierDepot = { nomFichier: meta.nomFichier, le, dateDonnees: meta.dateDonnees, ajoutes, misAJour };
     await ecrireParametre("dernier_depot", depot, createDb(async () => pg));
   }
-  return { ajoutes, misAJour };
+  return { ajoutes, misAJour, retires };
+}
+
+/** Fonds déposés (hors démonstration) que la base contient et que ce fichier ne cite pas. */
+export async function fondsAbsents(pg: PGlite, isins: string[]): Promise<number> {
+  const { rows } = await pg.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM investissement_funds
+      WHERE NOT (isin = ANY($1::text[])) AND data_source IS DISTINCT FROM 'demo'`,
+    [isins],
+  );
+  return rows[0].n;
+}
+
+/** UC des listes d'assureur déposées qui ne sont toujours pas dans les données. */
+export async function ucGammeIntrouvables(pg: PGlite): Promise<number> {
+  const { rows } = await pg.query<{ n: number }>(
+    `SELECT count(DISTINCT s.isin)::int AS n
+       FROM gamme_supports s
+       JOIN gamme_contrats g ON g.cle = s.cle AND g.liste_fichier IS NOT NULL
+      WHERE NOT EXISTS (SELECT 1 FROM investissement_funds f WHERE f.isin = s.isin)`,
+  );
+  return rows[0].n;
 }
 
 export async function etatBase(pg: PGlite): Promise<{

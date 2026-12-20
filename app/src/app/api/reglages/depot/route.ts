@@ -8,6 +8,7 @@ import { clientOuErreur, ErreurIa, proposerCorrespondance } from "@/lib/depot/ia
 import { creerSession } from "@/lib/depot/session";
 import type { Correspondance } from "@/lib/depot/correspondance";
 import { devinerCorrespondance } from "@/lib/depot/devinette";
+import { fondsAbsents } from "@/lib/depot/ecriture";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,6 +62,9 @@ export async function POST(req: Request) {
       ? await pg.query<{ isin: string }>("SELECT isin FROM investissement_funds WHERE isin = ANY($1::text[])", [isins])
       : { rows: [] as { isin: string }[] };
     const dejaEnBase = rows.length;
+    // Fonds déposés que ce fichier ne cite plus : l'aperçu propose de les retirer
+    // (fichier complet du mois), sans jamais le faire d'office.
+    const absents = await fondsAbsents(pg, isins);
 
     // Tous les écarts, comptés par motif (un fonds gardé peut avoir un champ hors bornes).
     const ecartes: Record<string, number> = {};
@@ -79,7 +83,7 @@ export async function POST(req: Request) {
       correspondance,
       colonnesIgnorees,
       exemples: fonds.slice(0, 2),
-      bilan: { lus: fonds.length, nouveaux: fonds.length - dejaEnBase, dejaEnBase, ecartes },
+      bilan: { lus: fonds.length, nouveaux: fonds.length - dejaEnBase, dejaEnBase, absents, ecartes },
       alertes,
       entetes: tableau.entetes,
       dateDonnees,

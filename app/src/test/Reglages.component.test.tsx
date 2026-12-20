@@ -7,6 +7,7 @@ import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-li
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/reglages", useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
+import { phraseResultat } from "@/components/reglages/ApercuDepot";
 import ReglagesPage from "@/app/(app)/reglages/page";
 import { BaseVideEtat } from "@/components/screener/BaseVideEtat";
 import { Rail } from "@/components/chrome/Rail";
@@ -115,6 +116,27 @@ describe("écran Réglages", () => {
     expect(valider?.body).toMatchObject({ jeton: "jeton-1", correspondance: { origine: "charlie" } });
     // « Ma base » relue après l'écriture.
     await screen.findByText(/^4 fonds\./);
+  });
+
+  it("fichier du mois : propose de retirer les fonds absents, puis fait le bilan", async () => {
+    depot = { ...DEPOT, bilan: { ...DEPOT.bilan, absents: 3 } };
+    render(<ReglagesPage />);
+    deposer();
+    const caseRetrait = await screen.findByRole("checkbox", {
+      name: "Retirer de votre base les 3 fonds absents de ce fichier (fichier complet du mois)",
+    });
+    expect(caseRetrait).not.toBeChecked();
+    fireEvent.click(caseRetrait);
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }));
+    await screen.findByText(/fonds ajoutés/);
+    expect(appels.find((a) => a.url === "/api/reglages/depot/valider")?.body).toMatchObject({ retirerAbsents: true });
+  });
+
+  it("le bilan nomme les fonds retirés et les UC de la gamme encore introuvables", () => {
+    expect(phraseResultat({ ajoutes: 2, misAJour: 10, retires: 3, ucGammeIntrouvables: 5 })).toBe(
+      "2 fonds ajoutés, 10 mis à jour, 3 retirés. 5 UC de vos listes d'assureur ne sont pas dans ce fichier.",
+    );
+    expect(phraseResultat({ ajoutes: 1, misAJour: 0, retires: 0, ucGammeIntrouvables: 0 })).toBe("1 fonds ajouté, 0 mis à jour.");
   });
 
   it("signale une unité douteuse et l'applique à la correspondance envoyée", async () => {

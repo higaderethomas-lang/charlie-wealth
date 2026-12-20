@@ -5,7 +5,7 @@ import { validerCorrespondance } from "@/lib/depot/correspondance";
 import { convertir } from "@/lib/depot/conversion";
 import { classerParRegles, deriverChamps, type Classement } from "@/lib/depot/categories";
 import { classerCategories, clientOuErreur } from "@/lib/depot/ia";
-import { ecrireFonds } from "@/lib/depot/ecriture";
+import { ecrireFonds, ucGammeIntrouvables } from "@/lib/depot/ecriture";
 import { consommerSession, lireSession } from "@/lib/depot/session";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   if (!estOrigineLocale(req)) return NextResponse.json(REPONSE_ORIGINE_REFUSEE, { status: 403 });
 
-  let corps: { jeton?: unknown; correspondance?: unknown };
+  let corps: { jeton?: unknown; correspondance?: unknown; retirerAbsents?: unknown };
   try {
     corps = await req.json();
   } catch {
@@ -60,13 +60,18 @@ export async function POST(req: Request) {
 
   try {
     const pg = await getPg();
-    const { ajoutes, misAJour } = await ecrireFonds(pg, derives, {
-      source: session.origine === "charlie" ? "charlie" : "import",
-      nomFichier: session.nomFichier,
-      dateDonnees,
-    });
+    const { ajoutes, misAJour, retires } = await ecrireFonds(
+      pg,
+      derives,
+      {
+        source: session.origine === "charlie" ? "charlie" : "import",
+        nomFichier: session.nomFichier,
+        dateDonnees,
+      },
+      { retirerAbsents: corps.retirerAbsents === true },
+    );
     consommerSession(corps.jeton);
-    return NextResponse.json({ ajoutes, misAJour, ecartes });
+    return NextResponse.json({ ajoutes, misAJour, retires, ucGammeIntrouvables: await ucGammeIntrouvables(pg), ecartes });
   } catch {
     return NextResponse.json(
       { code: "ecriture_impossible", message: "L'enregistrement a échoué. Aucun fonds n'a été modifié." },
