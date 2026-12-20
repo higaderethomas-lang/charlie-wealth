@@ -184,3 +184,13 @@
 - [ ] **Step 2:** `env -u NODE_OPTIONS npm test` → tout vert (les dépassements de délai connus des tests `db/*` et PortfolioStudio sous charge se relancent seuls avant d'être jugés).
 - [ ] **Step 3:** Base réelle : démarrer `npm run dev -- -p 3001` sur une base existante, vérifier que la migration s'applique au démarrage, que « Gamme produit » s'ouvre, qu'un ajout + dépôt d'une liste xlsx de test fonctionne et que la Recherche filtre dessus.
 - [ ] **Step 4:** Mettre à jour la documentation, commit `docs(gamme): gamme produit dans le README`.
+
+### Task 9: Retirer toute référence à CHARLIE (demande de l'utilisateur, 2026-12-20)
+
+**Files:** tous les fichiers suivis où `git grep -i charlie` répond, les seeds compressés, la migration 006.
+
+- [ ] **Step 1:** Renommer : `lib/depot/charlie.ts` → `lib/depot/formatCharlie.ts` (`estFormatCharlie`, `correspondanceCharlie`), `test/depot/charlie.test.ts` → `formatCharlie.test.ts`, `test/fixtures/exportCHARLIE.ts` → `exportCharlie.ts` (`exportCharlieFictif`, `ENTETES_CHARLIE`), `docs/formats/charlie-csv-complet.md` → `docs/formats/charlie-csv-complet.md`. Valeur stockée `"charlie"` → `"charlie"` (origine de correspondance, `data_source`, `field_sources`), libellé « CHARLIE, données au JJ/MM/AAAA ». Textes, commentaires et docs : « CHARLIE » → « CHARLIE ».
+- [ ] **Step 2:** Le vrai fichier d'export garde sa colonne de catégorie au nom du fournisseur : la colonne de catégorie est reconnue par motif (en-tête qui commence par « Catégorie » suivi d'un seul mot), pas par son nom exact. Test : l'export fictif (en-tête « Catégorie CHARLIE ») et un en-tête « Catégorie Xyz » sont tous deux reconnus.
+- [ ] **Step 3:** Migration `007_source_charlie.sql` : `data_source` et `field_sources` des bases déjà installées passent de l'ancienne valeur à `charlie` (motif `quant%`, sans écrire le nom).
+- [ ] **Step 4:** Seeds : dans `002_investissement_av_lux_eligibility.tsv.gz`, `source_url` contenant le nom → `CHARLIE` ; dans `001_reference.sql.gz`, le nom dans les textes → `CHARLIE`. Le référentiel 006 suit la même règle (feuille, Source, Note).
+- [ ] **Step 5:** `git grep -i charlie` ne répond plus rien, et aucun `.gz` suivi ne contient le mot (`zgrep -ic`). Suite complète verte. Commit `chore: remplacer les références à CHARLIE par CHARLIE`.
