@@ -7,7 +7,7 @@ import { refreshDerived } from "@/lib/db/engine";
 import { convertir } from "@/lib/depot/conversion";
 import { deriverChamps } from "@/lib/depot/categories";
 import { ecrireFonds } from "@/lib/depot/ecriture";
-import { correspondanceCHARLIE } from "@/lib/depot/charlie";
+import { correspondanceCharlie } from "@/lib/depot/formatCharlie";
 import type { Tableau } from "@/lib/depot/lecture";
 
 export const SOURCE_DEMO = "demo";
@@ -155,7 +155,7 @@ export function tableauDemo(aujourdhui = new Date()): Tableau {
 /** Écrit les fonds de démonstration (ou les met à jour). Rend le nombre de fonds écrits. */
 export async function chargerDemo(pg: PGlite): Promise<number> {
   const t = tableauDemo();
-  const { fonds, dateDonnees } = convertir(t, correspondanceCHARLIE(t.entetes));
+  const { fonds, dateDonnees } = convertir(t, correspondanceCharlie(t.entetes));
   // La démonstration n'est pas un dépôt : le dernier dépôt du CGP (et l'âge de
   // ses données) reste celui qu'il a fait.
   const { ajoutes, misAJour } = await ecrireFonds(

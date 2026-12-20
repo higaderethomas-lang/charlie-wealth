@@ -1,10 +1,19 @@
 // Format CHARLIE « CSV Complet » : reconnu par ses en-têtes, sans IA (docs/formats/charlie-csv-complet.md).
 import type { Correspondance, LigneCorrespondance } from "./correspondance";
 
-const COLONNES_SIGNATURE = ["Code ISIN", "Nom du fonds", "Catégorie CHARLIE"];
+const COLONNES_SIGNATURE = ["Code ISIN", "Nom du fonds"];
 
-export function estCHARLIE(entetes: string[]): boolean {
-  return COLONNES_SIGNATURE.every((c) => entetes.includes(c));
+/**
+ * La catégorie du fonds porte, dans l'export, le nom du fournisseur de données
+ * (« Catégorie <nom> ») : on la reconnaît à ce motif. La catégorie AMF, voisine, est
+ * une autre information.
+ */
+export function colonneCategorie(entetes: string[]): string | null {
+  return entetes.find((e) => /^Catégorie \S+$/.test(e) && e !== "Catégorie AMF") ?? null;
+}
+
+export function estFormatCharlie(entetes: string[]): boolean {
+  return COLONNES_SIGNATURE.every((c) => entetes.includes(c)) && colonneCategorie(entetes) !== null;
 }
 
 type Regle = Omit<LigneCorrespondance, "colonne"> & { colonne: string };
@@ -15,7 +24,6 @@ const REGLES: Regle[] = [
   { champ: "product_type", colonne: "Type de produit", source: "texte" },
   { champ: "currency", colonne: "Devise", source: "texte" },
   { champ: "management_company", colonne: "Société de gestion", source: "texte" },
-  { champ: "category", colonne: "Catégorie CHARLIE", source: "texte" },
   { champ: "benchmark_index", colonne: "Indice de référence", source: "texte" },
   { champ: "sri", colonne: "SRI", source: "entier" },
   { champ: "srri", colonne: "SRI", source: "entier" },
@@ -41,8 +49,14 @@ const REGLES: Regle[] = [
 ];
 
 /** Correspondance intégrée : une colonne absente de `entetes` est simplement omise. */
-export function correspondanceCHARLIE(entetes: string[]): Correspondance {
+export function correspondanceCharlie(entetes: string[]): Correspondance {
   const lignes = REGLES.filter((r) => entetes.includes(r.colonne)).map((r) => ({ ...r }));
+  const categorie = colonneCategorie(entetes);
+  // À sa place d'origine, après la société de gestion : l'ordre des lignes est celui de l'aperçu.
+  if (categorie) {
+    const apres = lignes.findIndex((l) => l.champ === "management_company");
+    lignes.splice(apres >= 0 ? apres + 1 : Math.min(2, lignes.length), 0, { champ: "category", colonne: categorie, source: "texte" });
+  }
   const c: Correspondance = { origine: "charlie", lignes };
   if (entetes.includes("Date de calcul fin de mois")) c.dateDonnees = { colonne: "Date de calcul fin de mois" };
   return c;

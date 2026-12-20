@@ -141,3 +141,26 @@ describe("référentiel de contrats", () => {
     expect(par["probable"]).toBe(397);
   });
 });
+
+describe("migration 008", () => {
+  it("renomme la vue d'une base qui avait joué l'ancienne 005, et la réfutation PER suit", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const base = await createPg();
+    await applySchema(base, { seed: false });
+    // État d'une base passée par l'ancienne 005 : vue sans préfixe, fonction qui la lit.
+    await base.exec(`ALTER VIEW investissement_eligibilite_effective RENAME TO eligibilite_effective`);
+    const def = (await base.query<{ d: string }>(
+      "SELECT pg_get_functiondef('inv_refresh_per_refute'::regproc) AS d",
+    )).rows[0].d;
+    await base.exec(def.replaceAll("investissement_eligibilite_effective", "eligibilite_effective"));
+
+    await base.exec(readFileSync(join(process.cwd(), "db/migrations/008_eligibilite_prefixe.sql"), "utf8"));
+    const vues = (await base.query<{ n: string }>(
+      "SELECT viewname AS n FROM pg_views WHERE viewname LIKE '%eligibilite_effective'",
+    )).rows.map((r) => r.n);
+    expect(vues).toEqual(["investissement_eligibilite_effective"]);
+    await expect(base.query("SELECT inv_refresh_per_refute()")).resolves.toBeTruthy();
+    await base.close();
+  }, 120_000);
+});

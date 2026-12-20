@@ -149,16 +149,16 @@
 
 **Files:**
 - Create: `docs/formats/charlie-csv-complet.md`. Copy the column table from the reference dictionary `~/Desktop/Charlie-Saint-Loup.nosync/docs/contexte/04-dictionnaire-export-charlie.md`, **with the "Exemple" column emptied** (no real data). Keep the "Format du fichier" paragraph.
-- Create: `app/src/lib/depot/charlie.ts`
+- Create: `app/src/lib/depot/formatCharlie.ts`
 - Create: `app/src/lib/depot/categories.ts`
-- Create: `app/src/test/fixtures/exportCHARLIE.ts` (generates a fictitious file in the exact format)
-- Test: `app/src/test/depot/charlie.test.ts`, `app/src/test/depot/categories.test.ts`
+- Create: `app/src/test/fixtures/exportCharlie.ts` (generates a fictitious file in the exact format)
+- Test: `app/src/test/depot/formatCharlie.test.ts`, `app/src/test/depot/categories.test.ts`
 
 **Interfaces:**
 - Consumes: `Tableau`, `lireFichier` (Task 2) ; `Correspondance`, `convertir` (Task 3).
 - Produces:
-  - `estCHARLIE(entetes: string[]): boolean`. True if `Code ISIN`, `Nom du fonds` and `Catégorie CHARLIE` are present.
-  - `correspondanceCHARLIE(entetes: string[]): Correspondance` (`origine: "charlie"`). Mapping decisions:
+  - `estFormatCharlie(entetes: string[]): boolean`. True if `Code ISIN`, `Nom du fonds` and `Catégorie CHARLIE` are present.
+  - `correspondanceCharlie(entetes: string[]): Correspondance` (`origine: "charlie"`). Mapping decisions:
     - `Perf cumulée glissante 1/3/5 ans` go to `performance_1y/3y/5y`, source fraction, `forme: "cumulee"` ;
     - `Risque 1 an fin de mois` and `Risque 3 ans fin de mois` go to `volatility_1y/3y`, fraction ;
     - `Sharpe 1 an/3 ans fin de mois` go to `sharpe_1y/3y`, entier/nombre without unit ;
@@ -174,11 +174,11 @@
     A column absent from `entetes` is simply left out.
   - `classerParRegles(categorie: string): { asset_class_broad?: string; region_normalized?: string; category_normalized?: string }`. Keyword rules over CHARLIE categories, e.g. « Act. », « Oblig. », « Monétaire », « Diversifié », « Immobilier ». **The output vocabulary is the one the base already uses.** The implementer first lists the values `schema.sql` compares against (for example `asset_class_broad = 'diversifie'` and `'fonds_euros'`, the RPC filters on `p_region`), writes them as constants in `categories.ts`, and uses nothing else. The fixture `fakeFunds.ts` uses English values (`equity`) that the SQL does not use: follow the SQL. An unknown category gives `{}`.
   - `deriverChamps(fonds: FondsConverti[], classement: (cat: string) => ReturnType<typeof classerParRegles>): FondsConverti[]`. It fills the derived fields from `category` without overwriting a value already present in the fund.
-  - `exportCHARLIEFictif(n: number): Uint8Array`. UTF-16 LE without BOM, `;`, CRLF, decimal comma, `N/A`, trailing empty line, the 171 headers of the dictionary in order, funds from `fakeIsin`.
+  - `exportCharlieFictif(n: number): Uint8Array`. UTF-16 LE without BOM, `;`, CRLF, decimal comma, `N/A`, trailing empty line, the 171 headers of the dictionary in order, funds from `fakeIsin`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - **Review Focus 1.** `lireFichier(exportCHARLIEFictif(5), "Export_Complet.csv")`, then `estCHARLIE`, then `convertir` with `correspondanceCHARLIE` give 5 funds. A fund whose `Perf cumulée glissante 1 an` is `0,1853` has `performance_1y === 18.53`. A fund with `Frais PRIIPS` `0,0216` has `ongoing_charges === 0.0216`. `Perte max 3 ans fin de mois` `0,2249` gives `max_drawdown_3y === -22.49`. `dateDonnees` is the one from the file.
-  - `estCHARLIE(["ISIN","Nom"]) === false`.
+  - **Review Focus 1.** `lireFichier(exportCharlieFictif(5), "Export_Complet.csv")`, then `estFormatCharlie`, then `convertir` with `correspondanceCharlie` give 5 funds. A fund whose `Perf cumulée glissante 1 an` is `0,1853` has `performance_1y === 18.53`. A fund with `Frais PRIIPS` `0,0216` has `ongoing_charges === 0.0216`. `Perte max 3 ans fin de mois` `0,2249` gives `max_drawdown_3y === -22.49`. `dateDonnees` is the one from the file.
+  - `estFormatCharlie(["ISIN","Nom"]) === false`.
   - `classerParRegles("Act. Etats-Unis Ptes/Moy Cap")` gives an equity class and a United States region (in the base vocabulary). `classerParRegles("Monétaire Euro")` gives the money-market class. `classerParRegles("Inconnu xyz")` gives `{}`.
   - `deriverChamps` does not overwrite an `asset_class_broad` already provided.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.

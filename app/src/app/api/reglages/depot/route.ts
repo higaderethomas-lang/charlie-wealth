@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPg } from "@/lib/db/engine";
 import { estOrigineLocale, REPONSE_ORIGINE_REFUSEE } from "@/lib/origineLocale";
 import { ErreurDepot, lireFichier, TAILLE_MAX_OCTETS } from "@/lib/depot/lecture";
-import { correspondanceCHARLIE, estCHARLIE } from "@/lib/depot/charlie";
+import { correspondanceCharlie, estFormatCharlie } from "@/lib/depot/formatCharlie";
 import { convertir } from "@/lib/depot/conversion";
 import { clientOuErreur, ErreurIa, proposerCorrespondance } from "@/lib/depot/ia";
 import { creerSession } from "@/lib/depot/session";
@@ -38,8 +38,8 @@ export async function POST(req: Request) {
     // Format inconnu lu sans IA (pas de clé, ou IA en échec) : proposition d'après
     // les noms de colonnes, que le CGP vérifie et complète dans l'aperçu.
     let note: string | null = null;
-    if (estCHARLIE(tableau.entetes)) {
-      correspondance = correspondanceCHARLIE(tableau.entetes);
+    if (estFormatCharlie(tableau.entetes)) {
+      correspondance = correspondanceCharlie(tableau.entetes);
     } else {
       try {
         correspondance = await proposerCorrespondance(tableau, await clientOuErreur());

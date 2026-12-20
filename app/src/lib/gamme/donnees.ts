@@ -1,6 +1,6 @@
 // La gamme produit du cabinet : les contrats qu'il distribue et la liste d'UC remise
 // par l'assureur pour chacun. Une liste déposée remplace celle du catalogue public
-// (vue `eligibilite_effective`, migration 005) ; le catalogue n'est jamais modifié.
+// (vue `investissement_eligibilite_effective`, migration 005) ; le catalogue n'est jamais modifié.
 import type { PGlite } from "@electric-sql/pglite";
 import { refreshDerived } from "@/lib/db/engine";
 import { normaliserNom } from "./noms";

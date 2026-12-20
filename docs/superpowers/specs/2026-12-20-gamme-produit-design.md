@@ -151,13 +151,13 @@ les 1 197 lignes, première ligne = noms de colonnes). Ce fichier est une MIGRAT
 seed : `applySchema` joue les seeds avant les migrations, la table n'existerait pas
 encore. Les bases déjà installées le reçoivent au prochain démarrage.
 
-Vue `eligibilite_effective (isin, company_name, contract_name)` :
+Vue `investissement_eligibilite_effective (isin, company_name, contract_name)` :
 - lignes de `investissement_av_lux_eligibility` dont la clé n'a PAS de liste déposée ;
 - plus les lignes de `gamme_supports` des contrats qui ont une liste déposée
   (`liste_fichier IS NOT NULL`), avec assureur et contrat de `gamme_contrats`.
 
 La migration recrée `investissement_fund_insurers_mv` (et ses dépendants, dans l'ordre) et
-`investissement_fund_freshness` en lisant `eligibilite_effective` au lieu du catalogue. Le
+`investissement_fund_freshness` en lisant `investissement_eligibilite_effective` au lieu du catalogue. Le
 reste (`contract_groups_mv`, `contract_metrics_mv`, la Recherche) suit sans changement
 puisqu'il lit `contracts` depuis ces vues.
 
@@ -200,7 +200,7 @@ d'UC, le nombre non trouvées, et les actions Déposer / Revenir au catalogue / 
    saisi est rapproché des assureurs connus sans tenir compte de la casse, des accents ni
    des espaces ; s'il correspond, on reprend le nom connu.
 3. **Pas de colonne `actif`.** Un contrat est dans la gamme ou n'y est pas.
-4. **Tous les lecteurs du catalogue passent par `eligibilite_effective`** : les vues
+4. **Tous les lecteurs du catalogue passent par `investissement_eligibilite_effective`** : les vues
    matérialisées, `investissement_fund_freshness`, la route `api/releve` (recherche du
    contrat qui couvre les fonds du client) et la fonction SQL de
    `per_refute_par_referencement`. Relevé, Recherche et fiches donnent la même couverture.

@@ -321,7 +321,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       .select("isin, name, ter, sri, srri, ongoing_charges, retrocession_cgp, product_type, management_style, alpha_3y, alpha_5y, benchmark_is_category, benchmark_index")
       .in("isin", isins),
     db
-      .from("eligibilite_effective")
+      .from("investissement_eligibilite_effective")
       .select("isin, company_name, contract_name")
       .in("isin", isins)
       .limit(20000),

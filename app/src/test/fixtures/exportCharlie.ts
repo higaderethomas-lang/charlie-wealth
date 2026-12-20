@@ -219,7 +219,7 @@ function cellule(entete: string, i: number): string {
 }
 
 /** Fichier d'export fictif de `n` fonds, en octets (UTF-16 LE sans BOM). */
-export function exportCHARLIEFictif(n: number): Uint8Array {
+export function exportCharlieFictif(n: number): Uint8Array {
   const lignes = [ENTETES_CHARLIE.join(";")];
   for (let i = 0; i < n; i++) lignes.push(ENTETES_CHARLIE.map((e) => cellule(e, i)).join(";"));
   const texte = lignes.join("\r\n") + "\r\n\r\n";

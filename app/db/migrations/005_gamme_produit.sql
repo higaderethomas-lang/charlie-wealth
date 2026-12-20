@@ -1,7 +1,7 @@
 -- Gamme produit : les contrats que le cabinet distribue et, pour chacun, la liste
 -- d'UC remise par l'assureur. Une liste déposée REMPLACE celle du catalogue public
 -- pour son contrat ; le catalogue (investissement_av_lux_eligibility) n'est jamais
--- modifié. Tout ce qui lisait le catalogue lit désormais `eligibilite_effective`.
+-- modifié. Tout ce qui lisait le catalogue lit désormais `investissement_eligibilite_effective`.
 
 CREATE TABLE IF NOT EXISTS gamme_contrats (
   cle           text PRIMARY KEY,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS gamme_referentiel_contrats (
   note      text
 );
 
-CREATE OR REPLACE VIEW eligibilite_effective AS
+CREATE OR REPLACE VIEW "public"."investissement_eligibilite_effective" AS
   SELECT e.isin, e.company_name, e.contract_name
     FROM investissement_av_lux_eligibility e
    WHERE NOT EXISTS (
@@ -49,7 +49,7 @@ CREATE OR REPLACE VIEW eligibilite_effective AS
 DO $$
 DECLARE
   cat   constant text := 'investissement_av_lux_eligibility';
-  eff   constant text := 'eligibilite_effective';
+  eff   constant text := 'investissement_eligibilite_effective';
   racine oid := 'public.investissement_fund_insurers_mv'::regclass;
   defs  record;
   saved jsonb := '[]'::jsonb;

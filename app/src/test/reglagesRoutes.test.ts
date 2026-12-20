@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { createPg, applySchema } from "@/lib/db/engine";
-import { exportCHARLIEFictif, ENTETES_CHARLIE } from "./fixtures/exportCHARLIE";
+import { exportCharlieFictif, ENTETES_CHARLIE } from "./fixtures/exportCharlie";
 
 let pg: PGlite;
 vi.mock("@/lib/db/engine", async (orig) => ({
@@ -40,8 +40,8 @@ beforeEach(async () => {
 });
 
 /** 4 fonds CHARLIE fictifs + 1 ligne dont l'ISIN est vidé. */
-function fichierCHARLIE(): File {
-  const texte = Buffer.from(exportCHARLIEFictif(5)).toString("utf16le").split("\r\n");
+function fichierCharlie(): File {
+  const texte = Buffer.from(exportCharlieFictif(5)).toString("utf16le").split("\r\n");
   const i = ENTETES_CHARLIE.indexOf("Code ISIN");
   const cellules = texte[5].split(";");
   cellules[i] = "";
@@ -64,7 +64,7 @@ const json = (path: string, method: string, corps: unknown, headers: Record<stri
 
 describe("/api/reglages", () => {
   it("dépôt CHARLIE : aperçu puis validation", async () => {
-    const r = await deposer(post("/depot", formulaire(fichierCHARLIE())));
+    const r = await deposer(post("/depot", formulaire(fichierCharlie())));
     expect(r.status).toBe(200);
     const apercu = await r.json();
     expect(apercu.origine).toBe("charlie");
@@ -123,7 +123,7 @@ describe("/api/reglages", () => {
   });
 
   it("valider deux fois le même jeton : 410 la seconde fois, 4 fonds en base", async () => {
-    const apercu = await (await deposer(post("/depot", formulaire(fichierCHARLIE())))).json();
+    const apercu = await (await deposer(post("/depot", formulaire(fichierCharlie())))).json();
     const corps = { jeton: apercu.jeton, correspondance: apercu.correspondance };
     expect((await valider(json("/depot/valider", "POST", corps))).status).toBe(200);
     const second = await valider(json("/depot/valider", "POST", corps));
@@ -142,7 +142,7 @@ describe("/api/reglages", () => {
   });
 
   it("correspondance corrigée invalide : 400 et la session reste utilisable", async () => {
-    const apercu = await (await deposer(post("/depot", formulaire(fichierCHARLIE())))).json();
+    const apercu = await (await deposer(post("/depot", formulaire(fichierCharlie())))).json();
     const r = await valider(json("/depot/valider", "POST", { jeton: apercu.jeton, correspondance: { origine: "ia", lignes: [{ champ: "x" }] } }));
     expect(r.status).toBe(400);
     expect((await r.json()).code).toBe("correspondance_invalide");
@@ -166,7 +166,7 @@ describe("/api/reglages", () => {
 
   it("origine distante : 403 sur POST, PUT et DELETE", async () => {
     const mauvaise = { origin: "https://exemple.com" };
-    const r = await deposer(post("/depot", formulaire(fichierCHARLIE()), mauvaise));
+    const r = await deposer(post("/depot", formulaire(fichierCharlie()), mauvaise));
     expect(r.status).toBe(403);
     expect((await r.json()).code).toBe("origine_refusee");
     expect((await poserCle(json("/cle-ia", "PUT", { cle: "x" }, mauvaise))).status).toBe(403);
@@ -175,7 +175,7 @@ describe("/api/reglages", () => {
   });
 
   it("réinitialiser la base : renvoie le nombre de fonds supprimés", async () => {
-    const apercu = await (await deposer(post("/depot", formulaire(fichierCHARLIE())))).json();
+    const apercu = await (await deposer(post("/depot", formulaire(fichierCharlie())))).json();
     await valider(json("/depot/valider", "POST", { jeton: apercu.jeton, correspondance: apercu.correspondance }));
     const r = await vider(new Request(`${URL_LOCALE}/base`, { method: "DELETE" }));
     expect(await r.json()).toEqual({ supprimes: 4 });
