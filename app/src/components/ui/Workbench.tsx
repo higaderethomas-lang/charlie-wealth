@@ -1,6 +1,7 @@
 import React from "react";
 import { PageShell } from "@/components/ui/Page";
 import { Btn } from "@/components/ui/Btn";
+import { PourCommencer } from "@/components/PourCommencer";
 
 // Le gabarit des onglets de travail — source UNIQUE de la forme, pas un modèle
 // qu'on recopie. Recherche, Portefeuille, Simulateurs, Frais et Partenaires
@@ -113,6 +114,8 @@ export function Workbench({
 }) {
   return (
     <PageShell>
+      {/* Base sans fonds déposés : les trois premières étapes, au-dessus de tout. */}
+      <PourCommencer />
       {/* `items-start` : le bouton s'aligne sur la PREMIÈRE ligne du titre, qui
           passe à deux lignes en écran étroit. Centré, il descendait au milieu
           d'un titre de deux lignes et ne coiffait plus rien. */}

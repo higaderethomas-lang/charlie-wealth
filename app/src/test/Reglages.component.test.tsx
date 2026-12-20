@@ -32,7 +32,7 @@ const DEPOT = {
     { isin: "FR0000000001", name: "Fonds Alpha", ongoing_charges: 0.0185 },
     { isin: "FR0000000002", name: "Fonds Beta", ongoing_charges: 0.012 },
   ],
-  bilan: { lus: 4, nouveaux: 4, dejaEnBase: 0, ecartes: { isin_absent: 2 } },
+  bilan: { lus: 4, nouveaux: 4, dejaEnBase: 0, absents: 0, ecartes: { isin_absent: 2 } },
   alertes: [] as { champ: string; mediane: number; proposition?: string }[],
   entetes: ["Code ISIN", "Libellé", "Frais", "Divers"],
   dateDonnees: "2026-11-30",
