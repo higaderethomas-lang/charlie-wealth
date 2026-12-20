@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getPg } from "@/lib/db/engine";
 import { lireContrat } from "@/lib/contrats/donnees";
 import { FicheContratVue } from "@/components/contrats/FicheContratVue";
+import { FicheEnAttente } from "@/components/gamme/FicheEnAttente";
+import { lireContratGamme } from "@/lib/gamme/donnees";
 import { CONTRATS_META } from "@/lib/pagesSeo";
 
 export const metadata = CONTRATS_META;
@@ -19,7 +21,13 @@ export default async function ContratPage({ params }: { params: Promise<{ key: s
     cle = decodeURIComponent(key);
   } catch {}
   if (!cle.includes("::")) notFound();
-  const fiche = await lireContrat(await getPg(), cle);
-  if (!fiche) notFound();
-  return <FicheContratVue c={fiche} />;
+  const pg = await getPg();
+  const [fiche, gamme] = [await lireContrat(pg, cle), await lireContratGamme(pg, cle)];
+  // Un contrat de la gamme sans UC connue (créé à la main, ou liste encore à déposer)
+  // n'a pas de fiche statistique : il s'ouvre quand même, pour qu'on y dépose sa liste.
+  if (!fiche) {
+    if (gamme) return <FicheEnAttente g={gamme} />;
+    notFound();
+  }
+  return <FicheContratVue c={fiche} gamme={gamme} />;
 }

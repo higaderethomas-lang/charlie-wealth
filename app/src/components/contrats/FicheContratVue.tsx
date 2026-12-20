@@ -14,6 +14,9 @@ import { ArrowLeft } from "@/components/ui/icons";
 import { SpecRow } from "@/app/(app)/fonds/[isin]/SpecGrid";
 import { dt, fmtFees, fmtSharpe, pct } from "@/lib/format";
 import type { FicheContrat, Support } from "@/lib/contrats/donnees";
+import type { ContratGamme } from "@/lib/gamme/donnees";
+import { BlocListeUc } from "@/components/gamme/BlocListeUc";
+import { AjouterALaGamme } from "@/components/gamme/AjouterALaGamme";
 import { LIBELLE_ENVELOPPE } from "@/lib/contrats/demande";
 import { cheminRechercheContrat, libelleClasse } from "@/lib/contrats/libelles";
 import {
@@ -84,7 +87,7 @@ function ton(s: Support, t: TriSupport): string {
   return s[t] === null ? "text-muted" : "text-ink";
 }
 
-export function FicheContratVue({ c }: { c: FicheContrat }) {
+export function FicheContratVue({ c, gamme = null }: { c: FicheContrat; gamme?: ContratGamme | null }) {
   const [classe, setClasse] = useState<string | null>(null);
   const [tri, setTri] = useState<TriSupport>("sharpe3");
   const [inverse, setInverse] = useState(false);
@@ -122,7 +125,7 @@ export function FicheContratVue({ c }: { c: FicheContrat }) {
         className="tap-32 inline-flex items-center gap-1 text-meta text-muted hover:text-ink transition-colors w-fit mb-6"
       >
         <ArrowLeft size={14} />
-        Contrats
+        Gamme produit
       </Link>
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
@@ -141,7 +144,10 @@ export function FicheContratVue({ c }: { c: FicheContrat }) {
             </p>
           )}
         </div>
+        {!gamme && <AjouterALaGamme assureur={c.assureur} contrat={c.contrat} />}
       </div>
+
+      {gamme && <BlocListeUc g={gamme} />}
 
       <div className="grid grid-cols-2 md:flex gap-3 mb-5">
         <Kpi label="Unités de compte" value={fr(c.supports)} />
