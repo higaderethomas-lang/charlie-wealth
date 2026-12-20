@@ -28,9 +28,9 @@ describe("guideForPath", () => {
     expect(guideForPath("/cabinet").title).not.toBe("Charlie");
   });
 
-  it("onglet Contrats : liste, fiche et comparaison ont chacun leur guide", () => {
-    expect(guideForPath("/contrats").title).toBe("Contrats");
-    expect(guideForPath("/contrats?tri=sharpe").title).toBe("Contrats");
+  it("onglet Gamme produit : liste, fiche et comparaison ont chacun leur guide", () => {
+    expect(guideForPath("/contrats").title).toBe("Gamme produit");
+    expect(guideForPath("/contrats?tri=sharpe").title).toBe("Gamme produit");
     expect(guideForPath("/contrats/Spirica%3A%3AVie").title).toBe("Fiche contrat");
     expect(guideForPath("/contrats/comparer?c=a").title).toBe("Comparer des contrats");
   });
@@ -43,7 +43,7 @@ describe("guideForPath", () => {
     for (const absent of ["Simulateurs", "Frais :", "Partenaires", "Mon cabinet"]) {
       expect(texte).not.toContain(absent);
     }
-    expect(texte).toContain("Contrats");
+    expect(texte).toContain("Gamme produit");
   });
 
   it("matche les sous-chemins par préfixe (fiche fonds)", () => {

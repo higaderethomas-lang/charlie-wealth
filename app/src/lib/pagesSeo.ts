@@ -51,7 +51,7 @@ export const PARTENAIRES_META: Metadata = pageMetadata({
 export const REGLAGES_META: Metadata = noindexMetadata("Réglages");
 export const DOSSIERS_META: Metadata = noindexMetadata("Dossiers");
 /** Contrats des assureurs : lus dans la base du cabinet, rien à indexer. */
-export const CONTRATS_META: Metadata = noindexMetadata("Contrats d'assurance");
+export const CONTRATS_META: Metadata = noindexMetadata("Gamme produit");
 
 /** Écrans de résultat : calculés dans le navigateur, sans contenu pour un moteur. */
 export const RESULTAT_META: Metadata = noindexMetadata("Résultat");

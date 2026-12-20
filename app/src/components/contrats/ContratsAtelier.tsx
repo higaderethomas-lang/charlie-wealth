@@ -25,6 +25,11 @@ import {
   type Tri,
 } from "@/lib/contrats/demande";
 import { cheminComparaison, cheminContrat } from "@/lib/contrats/libelles";
+import type { ContratGamme, Proposition } from "@/lib/gamme/donnees";
+import { PastillesAssureurs } from "@/components/gamme/PastillesAssureurs";
+import { MaGamme } from "@/components/gamme/MaGamme";
+import { AjouterContrat } from "@/components/gamme/AjouterContrat";
+import { posterContrat } from "@/components/gamme/libelles";
 
 const PAR_PAGE = 40;
 /** Où l'on garde la liste telle qu'on l'a laissée (clé de travail, cf. lib/dossier). */
@@ -34,7 +39,8 @@ const ENVELOPPES: Enveloppe[] = ["av", "capi", "per", "pea"];
 const TRIS: Tri[] = ["supports", "sharpe", "perf", "vol", "frais", "fondsEuros"];
 
 /**
- * L'état de l'écran vit dans l'adresse : `q` (la phrase), `env`, `lux`, `tri`.
+ * L'état de l'écran vit dans l'adresse : `q` (la phrase), `env`, `lux`, `tri`, `vue`
+ * (gamme ou catalogue) et `assureurs` (pastilles, séparées par des virgules).
  * Revenir d'une fiche contrat retrouve donc la liste telle qu'on l'a laissée,
  * sans stockage à classer.
  */
@@ -46,10 +52,22 @@ function lireEtat(sp: URLSearchParams) {
     env: (ENVELOPPES as string[]).includes(env ?? "") ? (env as Enveloppe) : null,
     lux: sp.get("lux") === "1",
     tri: (TRIS as string[]).includes(tri ?? "") ? (tri as Tri) : null,
+    vue: sp.get("vue") === "gamme" || sp.get("vue") === "catalogue" ? (sp.get("vue") as "gamme" | "catalogue") : null,
+    assureurs: (sp.get("assureurs") ?? "").split(",").filter(Boolean),
   };
 }
 
-export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
+type Cle = "q" | "env" | "lux" | "tri" | "vue" | "assureurs";
+
+export function ContratsAtelier({
+  lignes,
+  gamme = [],
+  propositions = [],
+}: {
+  lignes: ContratLigne[];
+  gamme?: ContratGamme[];
+  propositions?: Proposition[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -57,6 +75,11 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
   const [saisie, setSaisie] = useState(etat.q);
   const [page, setPage] = useState(1);
   const [choix, setChoix] = useState<string[]>([]);
+  const [ajout, setAjout] = useState(false);
+  const [envoi, setEnvoi] = useState<string | null>(null);
+  // Une gamme vide n'a rien à montrer : le catalogue s'ouvre par défaut.
+  const vue = etat.vue ?? (gamme.length > 0 ? "gamme" : "catalogue");
+  const dansGamme = useMemo(() => new Set(gamme.map((g) => g.cle)), [gamme]);
 
   // Revenir sur l'onglet sans réglage dans l'adresse retrouve la liste laissée.
   // Une seule fois, au montage : ensuite l'adresse fait foi et on la recopie.
@@ -93,10 +116,19 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
     ...(etat.lux ? { luxembourg: true } : {}),
     ...(etat.tri ? { tri: etat.tri } : {}),
   };
-  const resultat = useMemo(() => filtrerContrats(lignes, demande), [lignes, JSON.stringify(demande)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filtres = useMemo(() => filtrerContrats(lignes, demande), [lignes, JSON.stringify(demande)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const assureursVue = useMemo(
+    () =>
+      [...new Set((vue === "gamme" ? gamme : filtres).map((c) => c.assureur))].sort((a, b) => a.localeCompare(b, "fr")),
+    [vue, gamme, filtres],
+  );
+  const parAssureur = <T extends { assureur: string }>(l: T[]) =>
+    etat.assureurs.length ? l.filter((c) => etat.assureurs.includes(c.assureur)) : l;
+  const resultat = parAssureur(filtres);
+  const gammeVisible = parAssureur(gamme);
   const visibles = resultat.slice(0, page * PAR_PAGE);
 
-  function poser(maj: Partial<Record<"q" | "env" | "lux" | "tri", string | null>>) {
+  function poser(maj: Partial<Record<Cle, string | null>>) {
     const n = new URLSearchParams(sp.toString());
     for (const [k, v] of Object.entries(maj)) {
       if (v === null || v === "") n.delete(k);
@@ -115,13 +147,24 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
   function reinitialiser() {
     setSaisie("");
     setChoix([]);
-    poser({ q: null, env: null, lux: null, tri: null });
+    poser({ q: null, env: null, lux: null, tri: null, assureurs: null });
+  }
+
+  async function ajouterDuCatalogue(c: ContratLigne) {
+    setEnvoi(c.key);
+    try {
+      const r = await posterContrat({ assureur: c.assureur, contrat: c.contrat, origine: "catalogue" });
+      if (r.ok) router.refresh();
+    } finally {
+      setEnvoi(null);
+    }
   }
 
   const basculer = (key: string) =>
     setChoix((c) => (c.includes(key) ? c.filter((k) => k !== key) : c.length < MAX_COMPARAISON ? [...c, key] : c));
 
-  const travail = etat.q !== "" || etat.env !== null || etat.lux || etat.tri !== null || choix.length > 0;
+  const travail =
+    etat.q !== "" || etat.env !== null || etat.lux || etat.tri !== null || etat.assureurs.length > 0 || choix.length > 0;
   const pastilles = etat.q ? pastillesDemande(lue) : [];
 
   return (
@@ -153,6 +196,44 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
       }
     >
       <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Vue">
+            <Chip active={vue === "gamme"} aria-pressed={vue === "gamme"} onClick={() => poser({ vue: "gamme" })}>
+              {`Ma gamme (${gamme.length})`}
+            </Chip>
+            <Chip
+              active={vue === "catalogue"}
+              aria-pressed={vue === "catalogue"}
+              onClick={() => poser({ vue: "catalogue" })}
+            >
+              Catalogue
+            </Chip>
+          </div>
+          <Btn variant="outline" size="sm" onClick={() => setAjout((a) => !a)} aria-expanded={ajout}>
+            Ajouter un contrat
+          </Btn>
+        </div>
+        {ajout && (
+          <AjouterContrat
+            propositions={propositions}
+            gamme={gamme}
+            onAjoute={() => {
+              setAjout(false);
+              router.refresh();
+            }}
+          />
+        )}
+        <div className="mb-4">
+          <PastillesAssureurs
+            assureurs={assureursVue}
+            choisis={etat.assureurs}
+            onChange={(next) => poser({ assureurs: next.length ? next.join(",") : null })}
+          />
+        </div>
+        {vue === "gamme" ? (
+          <MaGamme gamme={gammeVisible} lignes={lignes} />
+        ) : (
+        <>
         <BlockHeader title={`${resultat.length} contrat${resultat.length > 1 ? "s" : ""}`}>
           {choix.length >= 2 ? (
             <Link
@@ -255,6 +336,9 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
                     <th className="py-2 pl-2 font-medium text-right whitespace-nowrap" title="Médiane des ratios de Sharpe à 3 ans des unités de compte">
                       Sharpe 3 ans
                     </th>
+                    <th className="py-2 pl-4 font-medium text-right whitespace-nowrap">
+                      <span className="sr-only">Ma gamme</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -293,6 +377,21 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
                         <td className={`py-2.5 px-2 text-right ${ton(c.perf3)}`}>{pct(c.perf3, true)}</td>
                         <td className="py-2.5 px-2 text-right text-ink">{pct(c.vol3)}</td>
                         <td className="py-2.5 pl-2 text-right text-ink font-medium">{fmtSharpe(c.sharpe3)}</td>
+                        <td className="py-2.5 pl-4 text-right whitespace-nowrap">
+                          {dansGamme.has(c.key) ? (
+                            <span className="text-meta text-muted">Dans ma gamme</span>
+                          ) : (
+                            <Btn
+                              variant="ghost"
+                              size="sm"
+                              disabled={envoi === c.key}
+                              aria-label={`Ajouter ${c.contrat} à ma gamme`}
+                              onClick={() => ajouterDuCatalogue(c)}
+                            >
+                              Ajouter
+                            </Btn>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -307,6 +406,8 @@ export function ContratsAtelier({ lignes }: { lignes: ContratLigne[] }) {
               </div>
             )}
           </>
+        )}
+        </>
         )}
       </Card>
     </Workbench>

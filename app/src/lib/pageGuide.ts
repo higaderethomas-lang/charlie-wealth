@@ -122,9 +122,9 @@ const GUIDES: { prefixes: string[]; guide: PageGuide }[] = [
   {
     prefixes: ["/contrats"],
     guide: {
-      title: "Contrats",
+      title: "Gamme produit",
       intro:
-        "Les contrats d'assurance vie, de capitalisation et PER de votre base, comparés sur leurs frais et sur la qualité de leurs unités de compte.",
+        "Votre gamme : les contrats que vous distribuez, avec la liste d'UC remise par l'assureur. Le catalogue public reste à côté pour comparer et ajouter des contrats.",
       sections: [
         {
           heading: "Sur cette page",
@@ -368,7 +368,7 @@ const HOME_GUIDE: PageGuide = {
       heading: "Les onglets",
       items: [
         "Recherche : les fonds de votre base, avec performance, volatilité et Sharpe à 3 ans.",
-        "Contrats : les contrats de vos assureurs, leurs frais, leur fonds euros et la qualité de leurs unités de compte.",
+        "Gamme produit : vos assureurs et vos contrats, avec la liste d'UC de chaque contrat, et le catalogue public des contrats.",
         "Portefeuille : l'allocation, à partir d'un profil client.",
         "Analyse de l'existant : le diagnostic d'un portefeuille à partir du relevé du client.",
         "Dossiers : les dossiers clients enregistrés sur ce poste.",

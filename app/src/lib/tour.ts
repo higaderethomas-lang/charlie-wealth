@@ -23,8 +23,8 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     key: "contrats",
-    title: "Contrats",
-    body: "Les contrats de vos assureurs : frais, fonds euros, solidité de l'assureur, et la qualité de leurs unités de compte. Cochez-en deux ou trois pour les comparer.",
+    title: "Gamme produit",
+    body: "Votre gamme : choisissez vos assureurs et vos contrats, puis déposez la liste d'UC de chaque contrat. Le catalogue public reste disponible pour comparer et ajouter des contrats.",
   },
   {
     key: "portefeuille",

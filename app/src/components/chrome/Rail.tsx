@@ -9,11 +9,11 @@ import { EVT_RESET_TRAVAIL } from "@/lib/dossier";
 import { lireDerniersEcrans, noterEcran, type DerniersEcrans } from "@/lib/dernierEcran";
 
 // Les onglets de travail, dans l'ordre d'un dossier : trouver le support
-// (Recherche), choisir le contrat d'assurance qui le loge (Contrats), bâtir le
+// (Recherche), choisir le contrat d'assurance qui le loge (Gamme produit), bâtir le
 // portefeuille, analyser l'existant.
 const NAV = [
   { href: "/recherche",    icon: Search,     label: "Recherche" },
-  { href: "/contrats",     icon: Shield,     label: "Contrats" },
+  { href: "/contrats",     icon: Shield,     label: "Gamme produit" },
   { href: "/portefeuille", icon: TrendingUp, label: "Portefeuille" },
   { href: "/analyse",      icon: Wallet,     label: "Analyse de l'existant", short: "Existant" },
   { href: "/dossiers",     icon: FolderOpen, label: "Dossiers" },
