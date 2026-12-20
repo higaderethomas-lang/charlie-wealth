@@ -101,10 +101,9 @@ Tout se règle dans <http://127.0.0.1:3000/reglages>, sans toucher à un fichier
 1. **Essayer avec des fonds de démonstration (facultatif).** Sur une base vide, la
    zone « Ma base » charge 48 fonds fictifs pour voir l'outil fonctionner. Ils se
    retirent en un clic, sans toucher aux fonds déposés ensuite.
-2. **Déposer l'export des fonds.** Dans CHARLIE, recherchez les fonds à reprendre
-   (par exemple les supports d'un contrat), sélectionnez-les tous, puis exportez au
-   format CSV Complet. Déposez le fichier dans la zone « Mes fonds », vérifiez
-   l'aperçu et validez. Un export CHARLIE est reconnu directement. Un fichier d'un
+2. **Déposer les données fonds.** Déposez le fichier fourni par CHARLIE (ou un
+   export CSV ou Excel de votre propre outil de données fonds) dans la zone « Mes
+   fonds », vérifiez l'aperçu et validez. Le fichier CHARLIE est reconnu directement. Un fichier d'un
    autre format est lu par l'IA si une clé est renseignée, sinon d'après les noms
    de ses colonnes : l'aperçu permet alors de corriger chaque correspondance,
    l'unité des pourcentages, et d'ajouter les champs manquants.
