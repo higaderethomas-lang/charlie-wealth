@@ -2,7 +2,7 @@
 // tirer une liste propre. Les fichiers d'assureurs n'ont pas de format commun ; une
 // colonne faite surtout d'ISIN valides se reconnaît sans IA.
 import { isValidIsin } from "@/lib/releve";
-import type { Tableau } from "@/lib/depot/lecture";
+import { ErreurDepot, type Tableau } from "@/lib/depot/lecture";
 
 /** Part minimale de cellules non vides portant un ISIN valide pour retenir une colonne. */
 const SEUIL_COLONNE = 0.6;
@@ -43,4 +43,19 @@ export function extraireIsins(t: Tableau, colonne: number): { isins: string[]; i
     else ignorees++;
   }
   return { isins: [...vus], ignorees };
+}
+
+/**
+ * Tableau d'une liste d'assureur. Ces listes sont souvent sommaires : une seule colonne,
+ * parfois sans ligne d'en-tête. Une première ligne qui porte déjà un ISIN est une donnée.
+ */
+export function tableauDeListe(lignes: string[][]): Tableau {
+  const nonVides = lignes.filter((l) => l.some((c) => String(c ?? "").trim() !== ""));
+  if (nonVides.length === 0) throw new ErreurDepot("vide");
+  const largeur = Math.max(...nonVides.map((l) => l.length));
+  const carre = nonVides.map((l) => Array.from({ length: largeur }, (_, i) => String(l[i] ?? "").trim()));
+  if (carre[0].some((c) => isinDeCellule(c))) {
+    return { entetes: Array.from({ length: largeur }, (_, i) => `Colonne ${i + 1}`), lignes: carre };
+  }
+  return { entetes: carre[0], lignes: carre.slice(1) };
 }

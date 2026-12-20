@@ -145,10 +145,15 @@ function assembler(lignes: string[][]): Tableau {
   };
 }
 
-export function lireFichier(octets: Uint8Array, nomFichier: string): Tableau {
+/** Lignes brutes du fichier (Excel ou texte), sans en déduire d'en-têtes. */
+export function lireLignes(octets: Uint8Array, nomFichier: string): string[][] {
   if (octets.length > TAILLE_MAX_OCTETS) throw new ErreurDepot("trop_volumineux");
-  if (/\.xlsx?$/i.test(nomFichier.trim())) return assembler(lireExcel(octets));
+  if (/\.xlsx?$/i.test(nomFichier.trim())) return lireExcel(octets);
   const texte = decoderTexte(octets);
   if (ressembleABinaire(texte)) throw new ErreurDepot("format_illisible");
-  return assembler(analyserCsv(texte, separateur(texte)));
+  return analyserCsv(texte, separateur(texte));
+}
+
+export function lireFichier(octets: Uint8Array, nomFichier: string): Tableau {
+  return assembler(lireLignes(octets, nomFichier));
 }
