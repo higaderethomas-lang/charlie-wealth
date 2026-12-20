@@ -108,6 +108,14 @@ describe("fiche d'un contrat en attente", () => {
   });
 });
 
+describe("fiche d'un contrat dont aucune UC n'est dans les données", () => {
+  it("ne se dit pas en attente quand la liste est déposée", () => {
+    render(<FicheEnAttente g={{ ...DEPOSEE, ucTrouvees: 0 }} />);
+    expect(screen.queryByText("En attente de la liste de l'assureur")).toBeNull();
+    expect(screen.getByText("Aucune UC de cette liste n'est encore dans vos données.")).toBeInTheDocument();
+  });
+});
+
 describe("clé de contrat dans l'adresse", () => {
   it("fait l'aller-retour avec apostrophe, barre oblique, pourcentage et accents", () => {
     const cle = "Assureur::Contrat l'Épargne / 2 %";

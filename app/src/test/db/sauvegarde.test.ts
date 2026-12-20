@@ -120,6 +120,37 @@ describe("dossiers dans la sauvegarde", () => {
   });
 });
 
+describe("gamme dans la sauvegarde", () => {
+  it("aller-retour des contrats de la gamme et des listes déposées", async () => {
+    await pg.query(
+      `INSERT INTO gamme_contrats (cle, assureur, contrat, origine, liste_fichier, liste_le)
+       VALUES ('A::C', 'A', 'C', 'manuel', 'liste.xlsx', '2026-11-12T10:00:00Z'),
+              ('A::D', 'A', 'D', 'catalogue', NULL, NULL)`,
+    );
+    await pg.query("INSERT INTO gamme_supports (cle, isin) VALUES ('A::C', 'FR0010135103'), ('A::C', 'LU0000000001')");
+    const s = await exporterDonnees(pg);
+    expect(s.gamme).toHaveLength(2);
+    await pg.query("DELETE FROM gamme_contrats");
+    await restaurerDonnees(pg, lireSauvegarde(JSON.parse(JSON.stringify(s))));
+    const contrats = await pg.query<{ cle: string; liste_fichier: string | null }>(
+      "SELECT cle, liste_fichier FROM gamme_contrats ORDER BY cle",
+    );
+    expect(contrats.rows).toEqual([
+      { cle: "A::C", liste_fichier: "liste.xlsx" },
+      { cle: "A::D", liste_fichier: null },
+    ]);
+    const supports = await pg.query<{ isin: string }>("SELECT isin FROM gamme_supports ORDER BY isin");
+    expect(supports.rows.map((r) => r.isin)).toEqual(["FR0010135103", "LU0000000001"]);
+    await pg.query("DELETE FROM gamme_contrats");
+  });
+  it("sauvegarde d'avant la gamme : celle en place reste", async () => {
+    await pg.query("INSERT INTO gamme_contrats (cle, assureur, contrat, origine) VALUES ('A::E', 'A', 'E', 'manuel')");
+    await restaurerDonnees(pg, lireSauvegarde({ format: "charlie-wealth-sauvegarde", version: 1, fonds: [], parametres: [] }));
+    expect((await pg.query("SELECT 1 FROM gamme_contrats")).rows).toHaveLength(1);
+    await pg.query("DELETE FROM gamme_contrats");
+  });
+});
+
 describe("sauvegardeEnRetard", () => {
   const JOUR = 86_400_000;
   const maintenant = Date.parse("2026-12-08T12:00:00Z");

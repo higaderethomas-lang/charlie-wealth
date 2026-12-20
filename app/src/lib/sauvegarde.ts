@@ -1,6 +1,7 @@
 // Sauvegarde des données du CGP, dans un seul fichier JSON :
 // - les fonds déposés (toute la table investissement_funds : aucun fonds n'est livré
 //   avec l'outil, ils viennent tous des dépôts) ;
+// - la gamme produit (contrats du cabinet et listes d'UC déposées) ;
 // - les réglages (table parametres), SAUF la clé IA : un fichier qu'on copie sur une
 //   clé USB ou qu'on envoie par e-mail ne doit pas emporter un secret ;
 // - les données gardées par le navigateur (cabinet, dossiers clients, dernier
@@ -29,12 +30,25 @@ export type Sauvegarde = {
   parametres: { cle: string; valeur: unknown }[];
   /** Dossiers clients (absent des sauvegardes faites avant leur arrivée). */
   dossiers?: { id: string; nom: string; contenu: unknown; cree_le: string; modifie_le: string }[];
+  /** Gamme produit (absente des sauvegardes faites avant son arrivée). */
+  gamme?: ContratSauve[];
   /** Historiques de VL (absent des sauvegardes faites avant leur arrivée). */
   vl?: { isin: string; date: string; vl: number; source: number | null }[];
   navigateur: Record<string, string>;
 };
 
 type LigneVl = NonNullable<Sauvegarde["vl"]>[number];
+
+type ContratSauve = {
+  cle: string;
+  assureur: string;
+  contrat: string;
+  origine: string;
+  liste_fichier: string | null;
+  liste_le: string | null;
+  ajoute_le: string;
+  isins: string[];
+};
 
 /** Paramètres jamais exportés ni écrasés par une restauration. */
 const PARAMETRES_EXCLUS = new Set([CLE_IA, DERNIERE_SAUVEGARDE]);
@@ -56,6 +70,14 @@ export async function exporterDonnees(pg: PGlite, maintenant = new Date()): Prom
          FROM investissement_fund_prices WHERE nav IS NOT NULL ORDER BY isin, price_date`,
     )
   ).rows;
+  const gamme = (
+    await pg.query<ContratSauve>(
+      `SELECT g.cle, g.assureur, g.contrat, g.origine, g.liste_fichier, g.liste_le::text AS liste_le,
+              g.ajoute_le::text AS ajoute_le,
+              COALESCE((SELECT array_agg(s.isin ORDER BY s.isin) FROM gamme_supports s WHERE s.cle = g.cle), '{}') AS isins
+         FROM gamme_contrats g ORDER BY g.cle`,
+    )
+  ).rows;
   return {
     format: FORMAT_SAUVEGARDE,
     version: VERSION_SAUVEGARDE,
@@ -63,6 +85,7 @@ export async function exporterDonnees(pg: PGlite, maintenant = new Date()): Prom
     fonds,
     parametres,
     dossiers,
+    gamme,
     vl,
     navigateur: {},
   };
@@ -91,6 +114,16 @@ export function lireSauvegarde(brut: unknown): Sauvegarde {
     (s.dossiers !== undefined &&
       (!Array.isArray(s.dossiers) ||
         s.dossiers.some((d) => !d || typeof d.id !== "string" || typeof d.nom !== "string" || !d.nom.trim()))) ||
+    (s.gamme !== undefined &&
+      (!Array.isArray(s.gamme) ||
+        s.gamme.some(
+          (g) =>
+            !g ||
+            typeof g.cle !== "string" ||
+            typeof g.assureur !== "string" ||
+            typeof g.contrat !== "string" ||
+            !Array.isArray(g.isins),
+        ))) ||
     (s.vl !== undefined &&
       (!Array.isArray(s.vl) ||
         s.vl.some((v) => !v || typeof v.isin !== "string" || typeof v.date !== "string" || typeof v.vl !== "number")))
@@ -167,6 +200,22 @@ export async function restaurerDonnees(pg: PGlite, s: Sauvegarde): Promise<numbe
            VALUES ($1, $2, $3::jsonb, COALESCE($4::timestamptz, now()), COALESCE($5::timestamptz, now()))`,
           [d.id, d.nom, JSON.stringify(d.contenu ?? {}), d.cree_le ?? null, d.modifie_le ?? null],
         );
+      }
+    }
+    // Une sauvegarde antérieure à la gamme n'en dit rien : on garde celle en place.
+    if (s.gamme) {
+      await tx.query("DELETE FROM gamme_contrats");
+      for (const g of s.gamme) {
+        await tx.query(
+          `INSERT INTO gamme_contrats (cle, assureur, contrat, origine, liste_fichier, liste_le, ajoute_le)
+           VALUES ($1, $2, $3, $4, $5, $6::timestamptz, COALESCE($7::timestamptz, now()))`,
+          [g.cle, g.assureur, g.contrat, g.origine, g.liste_fichier ?? null, g.liste_le ?? null, g.ajoute_le ?? null],
+        );
+        if (g.isins.length)
+          await tx.query("INSERT INTO gamme_supports (cle, isin) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", [
+            g.cle,
+            g.isins,
+          ]);
       }
     }
     await tx.query("DELETE FROM parametres WHERE NOT (cle = ANY($1::text[]))", [[...PARAMETRES_EXCLUS]]);
